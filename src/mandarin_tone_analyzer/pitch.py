@@ -3,6 +3,7 @@ import parselmouth
 from parselmouth.praat import call
 import numpy as np
 
+
 def read_syllables(tg_path):
     tg = parselmouth.read(tg_path)
     rows = []
@@ -32,6 +33,7 @@ def read_syllables(tg_path):
                      "end": end})
     return pd.DataFrame(rows)
 
+
 def extract_f0(wav_path, syllables, n_points = 10, trim = 0.1, floor = 50, ceiling = 500):  # floor 50: recovers creaky T3/T4; lower risks octave errors
     snd = parselmouth.Sound(wav_path)
     pitch = snd.to_pitch_ac(time_step = 0.005, pitch_floor = floor, pitch_ceiling = ceiling, voicing_threshold = 0.3)
@@ -48,6 +50,7 @@ def extract_f0(wav_path, syllables, n_points = 10, trim = 0.1, floor = 50, ceili
     cols = [f"f0_{i+1}" for i in range(n_points)]
     f0 = pd.DataFrame(f0_rows, columns = cols, index = syllables.index)
     return pd.concat([syllables, f0], axis = 1)
+
 
 def clean_f0(df, max_missing=3, max_st=5):
     df = df.copy()
@@ -66,6 +69,22 @@ def clean_f0(df, max_missing=3, max_st=5):
     df["usable"] = df["n_missing"] <= max_missing
     df[cols] = df[cols].interpolate(axis=1, limit_direction = "both")
     return df
+
+
+def to_semitones(df):
+    df = df.copy()
+    f0_cols = [c for c in df.columns if c.startswith("f0_")]
+
+    # Speaker reference = median F0 of all usable syllable
+    ref = df.loc[df["usable"], f0_cols].stack().median()
+    st = 12 * np.log2(df[f0_cols] / ref)
+    st.columns = [c.replace("f0_", "st_") for c in f0_cols]
+    df["ref_hz"] = ref
+    return pd.concat([df, st], axis=1)
+
+
+
+
 
 
 if __name__ == "__main__":
@@ -97,6 +116,11 @@ if __name__ == "__main__":
 
     print("\nJumps removed by tone: ")
     print(df.groupby("tone")["n_jumps"].sum())
+
+    df = to_semitones(df)
+    print(f"\nSpeaker reference: {df['ref_hz'].iloc[0]:.1f} Hz")
+    st_cols = [c for c in df.columns if c.startswith("st_")]
+    print(df[df["usable"]].groupby("tone")[st_cols].mean().round(1))
 
     df.to_csv("data/processed/f0_EMMA_native_nonlex.csv", index = False)
     print("Saved F0 values to CSV file.")
