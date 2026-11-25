@@ -32,7 +32,7 @@ def read_syllables(tg_path):
                      "end": end})
     return pd.DataFrame(rows)
 
-def extract_f0(wav_path, syllables, n_points = 10, trim = 0.1, floor = 50, ceiling = 500):
+def extract_f0(wav_path, syllables, n_points = 10, trim = 0.1, floor = 50, ceiling = 500):  # floor 50: recovers creaky T3/T4; lower risks octave errors
     snd = parselmouth.Sound(wav_path)
     pitch = snd.to_pitch_ac(time_step = 0.005, pitch_floor = floor, pitch_ceiling = ceiling, voicing_threshold = 0.3)
 
@@ -49,9 +49,19 @@ def extract_f0(wav_path, syllables, n_points = 10, trim = 0.1, floor = 50, ceili
     f0 = pd.DataFrame(f0_rows, columns = cols, index = syllables.index)
     return pd.concat([syllables, f0], axis = 1)
 
-def clean_f0(df, max_missing = 3):
+def clean_f0(df, max_missing=3, max_st=5):
     df = df.copy()
     cols = [c for c in df.columns if c.startswith("f0_")]
+
+    # flag points far from the syllable's median (tracking/octave errors)
+    f0 = df[cols]
+    median = f0.median(axis=1)
+    st_from_median = 12 * np.log2(f0.div(median, axis=0))
+    jumps = st_from_median.abs() > max_st
+
+    df["n_jumps"] = jumps.sum(axis=1)
+    df[cols] = f0.mask(jumps)
+
     df["n_missing"] = df[cols].isna().sum(axis=1)
     df["usable"] = df["n_missing"] <= max_missing
     df[cols] = df[cols].interpolate(axis=1, limit_direction = "both")
@@ -60,10 +70,21 @@ def clean_f0(df, max_missing = 3):
 
 if __name__ == "__main__":
     syl = read_syllables("data/processed/EMMA_native_nonlex_checked.TextGrid")
-    df = extract_f0("data/raw/EMMA_native_nonlex.wav", syl)
+
+    wav = "data/raw/EMMA_native_nonlex.wav"
+    # pass 1: wide range, only to learn the speaker's range
+    df1 = extract_f0(wav, syl)
+    q1, q3 = df1.filter(like="f0_").stack().quantile([0.25, 0.75])
+    floor, ceiling = 0.75 * q1, 1.5 * q3
+    print(f"Speaker range (pass 2): {floor:.0f} - {ceiling:.0f} Hz")
+
+    # pass 2: speaker-specific range 
+    df = extract_f0(wav, syl, floor=floor, ceiling=ceiling)
+
+
     print(df.head())
     print("Missing F0 values:", df.filter(like="f0_").isna().sum().sum())
-    
+
     missing = df.filter(like = "f0_").isna()
     print("\nMissing by tones.")
     print(missing.sum(axis=1).groupby(df["tone"]).sum())
@@ -73,6 +94,9 @@ if __name__ == "__main__":
     df = clean_f0(df)
     print("\nUsable syllables: ", df["usable"].sum(), "of", len(df))
     print(df.groupby("tone")["usable"].mean().round(2))
+
+    print("\nJumps removed by tone: ")
+    print(df.groupby("tone")["n_jumps"].sum())
 
     df.to_csv("data/processed/f0_EMMA_native_nonlex.csv", index = False)
     print("Saved F0 values to CSV file.")

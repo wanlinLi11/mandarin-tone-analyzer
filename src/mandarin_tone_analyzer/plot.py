@@ -34,7 +34,7 @@ def plot_mean_contours(df, out_path):
 
     axes[0].set_ylabel("F0 (Hz)")
     fig.tight_layout()
-    fig.savefig(out_path, dpi = 150)
+    fig.savefig(out_path, dpi=150)
 
 
 CONTEXT_STYLES = {
@@ -66,18 +66,40 @@ def plot_tone_by_position(df, out_path):
 
     axes[0].set_ylabel("F0 (Hz)")
     fig.tight_layout()
-    fig.savefig(out_path, dpi = 150)
+    fig.savefig(out_path, dpi=150)
+
+
+def plot_t5_by_preceding(df, out_path):
+    df = df[df["usable"] & (df["tone"] == "T5")]
+    df = df.assign(preceding=df["tone_code"].str.split("+").str[0])
+    cols = [c for c in df.columns if c.startswith("f0_")]
+    means = df.groupby("preceding")[cols].mean()
+    counts = df["preceding"].value_counts()
+
+    fig, ax = plt.subplots(figsize=(6,4))
+
+    x = range(1, len(cols) + 1)
+    for _, r in df.iterrows():
+        ax.plot(x, r[cols].values, color = TONE_COLOURS[r["preceding"]], alpha=0.3, linewidth=1)
+    for prev, row in means.iterrows():
+        ax.plot(range(1, len(cols) + 1), row.values, marker="o", color = TONE_COLOURS[prev], label = f"after {prev} (n={counts[prev]})")
+        ax.set_title("Neutral tone (T5) by preceding tone")
+        ax.set_xlabel("Normalised time point")
+        ax.set_ylabel("F0 (Hz)")
+        ax.legend(loc="lower left", bbox_to_anchor=(1.02, 0.5))
+        fig.tight_layout()
+        fig.savefig(out_path, dpi=150)
+    
+    print(df.loc[df["f0_1"] > 260, ["tone_code", "start", "end", "f0_1", "f0_2"]])
 
 
 
-
-
-      
 
 if __name__ == "__main__":
     df = pd.read_csv("data/processed/f0_EMMA_native_nonlex.csv")
     plot_mean_contours(df, "figures/mean_contours_hz.png")
     plot_tone_by_position(df, "figures/tone_by_position_hz.png")
+    plot_t5_by_preceding(df, "figures/t5_by_preceding_hz.png")
     print("Saved")
 
     
