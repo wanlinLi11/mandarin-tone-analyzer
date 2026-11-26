@@ -39,6 +39,24 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 
 ## Results
 
+### Tone contours
+![mean contours](docs/figures/mean_contours_st.png)
+- **T1** is high and level (about +1 st), **T3** is the lowest (down to about -4.5 st), **T2** dips then rises, and **T4** falls about 4-5 st.
+- **T4 starts higher than T1**, unlike the textbook 5-level description where both start at "5".
+- The whole tone space spans about 8 semitones.
+- Isolated and final T3 are not shown (n<3): most of these tokens are creaky and have no measurable F0 (see creak below). 
+
+### Neutral tone (T5)
+![T5 by preceding tone](docs/figures/t5_by_preceding_st.png)
+- T5 has no contour of its own: it continues the pitch movement of the preceding tone. It rises after T2 (to about +5.5 st) and T3 (to about +2.5 st), falls after T4 (to about -3 st), and drifts down from high after T1 (to about -1 st).
+- n=4 tokens per context, so these patterns are descriptive. 
+
+### Creak
+![creak by tone](docs/figures/creak_by_tone.png)
+- F0 was unmeasurable in 30-49% of T3 points vs <= 11% for other tones, highest in isolated and final T3, consistent with creak as a T3 cue.
+- A smaller final-position effect (+4-6 points) appears across all tones. 
+
+
 ## Limitations
 ## How to run
 ## Project structure
