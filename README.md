@@ -67,8 +67,26 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **Descriptive only:** no statistical tests yet. 
 
 
-
 ## How to run
+Requires Python >= 3.9 and [uv](https://docs.astral.sh/uv/)
+
+```bash
+git clone <repo-url>
+cd mandarin-tone-analyzer
+uv sync
+```
+
+Pipeline (run in order, from the project root):
+```bash
+uv run python src/mandarin_tone_analyzer/pitch.py   # extract, clean, normalise F0
+uv run python src/mandarin_tone_analyzer/plot.py    # contour figures
+uv run python src/mandarin_tone_analyzer/creak.py   # creak summary and figure
+```
+Outputs: `data/processed/f0_EMMA_native_nonlex.csv` and `figures/`
+
+Raw audio is not included, so to run the pipeline you need your own recording plus a checked TextGrid. 
+
+
 ## Project structure
 ## Licence 
 ## References
