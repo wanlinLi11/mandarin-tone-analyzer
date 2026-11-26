@@ -58,6 +58,16 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 
 
 ## Limitations
+- **Single speaker:** all data come from one native speaker (the author), so results describe one voice, not Mandarin in general. The pipeline itself is speaker-independent. 
+- **Small samples:** 4 repetitions per disyllabic combination; some cells (e.g. isolated T3, T5 contexts) have very few usable tokens.
+- **Nonsense syllables:** *la/ma* minimise segmental effects but are not real words; lexical items may behave differently.
+- **Creak and missing F0:** creaky T3 often has no measurable F0, so T3 contours are under-represented. "% unvoiced" is only a proxy for creak, not a direct voice-quality measure.
+- **Residual pitch errors:** two T3+T5 tokens keep a high onset artefact after cleaning. 
+- **Time normalisation:** contours are compared on 10 normalised points, which hides syllable duration and turning-point timing. These are planned as separate features. 
+- **Descriptive only:** no statistical tests yet. 
+
+
+
 ## How to run
 ## Project structure
 ## Licence 
