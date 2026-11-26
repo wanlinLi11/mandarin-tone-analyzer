@@ -36,6 +36,8 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 
 **Creak measure** (`creak.py`): percentage of points without detectable F0, by tone and position, used as a proxy for creaky voice. 
 
+**Duration** (`features.py`): syllable duration from the checked TextGrid boundaries; for disyllables, syllable 1 duration as a proportion of the whole word (syllable 2 = 1 - ratio). 
+
 
 ## Results
 
@@ -56,6 +58,12 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - F0 was unmeasurable in 30-49% of T3 points vs <= 11% for other tones, highest in isolated and final T3, consistent with creak as a T3 cue.
 - A smaller final-position effect (+4-6 points) appears across all tones. 
 
+### Syllable duration and boundary position
+![Boundary position heatmap](docs/figures/duration_ratio_heatmap.png)
+- The syllable boundary in disyllables depends mainly on the **second tone**: syllable 1 takes 40-47% of the word before T1-T3, but 51-59% before T4 and neutral T5.
+- Isolated T3 is the longest syllable (mean 478 ms) and isolated T4 the shortest (182 ms)
+- Neutral tone (T5, 254 ms) is about 35% shorter than final full tones (T1-T3, 379-412 ms)
+
 
 ## Limitations
 - **Single speaker:** all data come from one native speaker (the author), so results describe one voice, not Mandarin in general. The pipeline itself is speaker-independent. 
@@ -63,7 +71,7 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **Nonsense syllables:** *la/ma* minimise segmental effects but are not real words; lexical items may behave differently.
 - **Creak and missing F0:** creaky T3 often has no measurable F0, so T3 contours are under-represented. "% unvoiced" is only a proxy for creak, not a direct voice-quality measure.
 - **Residual pitch errors:** two T3+T5 tokens keep a high onset artefact after cleaning. 
-- **Time normalisation:** contours are compared on 10 normalised points, which hides syllable duration and turning-point timing. These are planned as separate features. 
+- **Time normalisation:** contours are compared on 10 normalised points, which hides syllable duration and turning-point timing. Duration is measured separately; turning-point timing is planned. 
 - **Descriptive only:** no statistical tests yet. 
 
 
@@ -78,9 +86,10 @@ uv sync
 
 Pipeline (run in order, from the project root):
 ```bash
-uv run python src/mandarin_tone_analyzer/pitch.py   # extract, clean, normalise F0
-uv run python src/mandarin_tone_analyzer/plot.py    # contour figures
-uv run python src/mandarin_tone_analyzer/creak.py   # creak summary and figure
+uv run python src/mandarin_tone_analyzer/pitch.py       # extract, clean, normalise F0
+uv run python src/mandarin_tone_analyzer/plot.py        # contour figures
+uv run python src/mandarin_tone_analyzer/creak.py       # creak summary and figure
+uv run python src/mandarin_tone_analyzer/features.py    # duration and boundary heatmap
 ```
 Outputs: `data/processed/f0_EMMA_native_nonlex.csv` and `figures/`
 
@@ -104,6 +113,7 @@ mandarin-tone-analyzer/
         pitch.py                    # F0 extraction, cleaning, semitones
         plot.py                     # contour figures
         creak.py                    # creak proxy
+        features.py                 # syllable duration and boundary position
     pyproject.toml
     README.md
     LICENSE
@@ -114,5 +124,5 @@ Code: MIT (see `LICENSE`). Recordings are not included and not licensed for reus
 
 
 ## References
-Hirst, D. (2011). The analysis by synthesis of speech melody: from data to model. *Journal of Speech Sciences*, 1(1), 55-83. 
+Hirst, D. (2011). The analysis by synthesis of speech melody: from data to models. *Journal of Speech Sciences*, 1(1), 55-83. 
 
