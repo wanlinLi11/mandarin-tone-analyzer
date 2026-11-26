@@ -14,5 +14,5 @@ data/
 *.wav
 *.TextGrid
 
-figures/
+/figures/
 .DS_Store
