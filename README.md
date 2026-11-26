@@ -38,6 +38,14 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 
 **Duration** (`features.py`): syllable duration from the checked TextGrid boundaries; for disyllables, syllable 1 duration as a proportion of the whole word (syllable 2 = 1 - ratio). 
 
+**Tonal alignment** (`alignment.py`): timing of F0 turning points relative to the syllable boundary in disyllables (negative = before the boundary; Xu & Wang, 2001), following ProsodyPro 5.8.0 (Xu, 2013):
+- F0 sampled every 10 ms; pitch range 0.58-1.85 x median F0; spikes trimmed (3 passes) and smoothed with a 70 ms triangular window.
+- Turning point: Gaussian-weighted quadratic fit (± 20 ms) around the F0 maximum or minimum; for interpolated creaky or voiceless stretches, the centre of the stretch. 
+- One relevant point per tone: valley for T2 and T3, peak for T4. T1 and T5 have no turning point by definition. 
+- Size of the turn in semitones (into and out of the turning point).
+- Location is reported in ms from the boundary and as a proportion of the syllable (ProsodyPro's loc_ratio). 
+- Own choices: autocorrelation F0 instead of ProsodyPro's pulse marking; turning points within 15 ms of a syllable edge are flagged as "edge" (no real turn). 
+
 
 ## Results
 
@@ -64,6 +72,13 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - Isolated T3 is the longest syllable (mean 478 ms) and isolated T4 the shortest (182 ms)
 - Neutral tone (T5, 254 ms) is about 35% shorter than final full tones (T1-T3, 379-412 ms)
 
+### Tonal alignment
+![Turning-point alignment](docs/figures/alignment_EMMA_native_nonlex.png)
+- **Peak delay:** the T4 peak always falls after the boundary, about +100 to +130 ms after T1/T2 and about +55 ms after T3/T4; consistent with Xu (2001).  
+- The **T2 dip** is stable at about -130 to -145 ms before the boundary, and earlier before T3 (-219 ms); consistent with stable tone-syllable alignment (Xu, 1998). 
+- **T3 before T2:** the valley comes later (-87 ms), consistent with T3 sandhi. 
+- **Final T3** has no real turning point: F0 keeps falling to the end of the word (often creaky), so it is better described by its size of fall (10-12 st) than by timing. 
+- Grey points are edge values; n=4 tokens per combination. 
 
 ## Limitations
 - **Single speaker:** all data come from one native speaker (the author), so results describe one voice, not Mandarin in general. The pipeline itself is speaker-independent. 
@@ -71,7 +86,8 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **Nonsense syllables:** *la/ma* minimise segmental effects but are not real words; lexical items may behave differently.
 - **Creak and missing F0:** creaky T3 often has no measurable F0, so T3 contours are under-represented. "% unvoiced" is only a proxy for creak, not a direct voice-quality measure.
 - **Residual pitch errors:** two T3+T5 tokens keep a high onset artefact after cleaning. 
-- **Time normalisation:** contours are compared on 10 normalised points, which hides syllable duration and turning-point timing. Duration is measured separately; turning-point timing is planned. 
+- **Time normalisation:** contours are compared on 10 normalised points, which hides timing. Duration and turning-point alignment are therefore measured separately. 
+- **Turning points depend on smoothing:** settings follow ProsodyPro defaults; very flat tones (T1) or creaky stretches can produce unstable turning points.
 - **Descriptive only:** no statistical tests yet. 
 
 
@@ -90,8 +106,9 @@ uv run python src/mandarin_tone_analyzer/pitch.py       # extract, clean, normal
 uv run python src/mandarin_tone_analyzer/plot.py        # contour figures
 uv run python src/mandarin_tone_analyzer/creak.py       # creak summary and figure
 uv run python src/mandarin_tone_analyzer/features.py    # duration and boundary heatmap
+uv run python src/mandarin_tone_analyzer/alignment.py   # turning points and alignment figure 
 ```
-Outputs: `data/processed/f0_EMMA_native_nonlex.csv` and `figures/`
+Outputs: `data/processed/f0_EMMA_native_nonlex.csv`, `data/processed/alignment_EMMA_native_nonlex.csv` and `figures/`
 
 Raw audio is not included, so to run the pipeline you need your own recording plus a checked TextGrid. 
 
@@ -114,6 +131,7 @@ mandarin-tone-analyzer/
         plot.py                     # contour figures
         creak.py                    # creak proxy
         features.py                 # syllable duration and boundary position
+        alignment.py                # F0 turning points and tonal alignment 
     pyproject.toml
     README.md
     LICENSE
@@ -125,4 +143,12 @@ Code: MIT (see `LICENSE`). Recordings are not included and not licensed for reus
 
 ## References
 Hirst, D. (2011). The analysis by synthesis of speech melody: from data to models. *Journal of Speech Sciences*, 1(1), 55-83. 
+
+Xu, Y. (1998). Consistency of tone-syllable alignment across different syllable structures and speaking rates. *Phonetica*, 55(4), 179-203.
+
+Xu, Y. (2001). Fundamental frequency peak delay in Mandarin. *Phonetica*, 58(1-2), 26-52.
+
+Xu, Y. (2013). ProsodyPro: A tool for large-scale systematic prosody analysis. *Proceedings of Tools and Resources for the Analysis of Speech Prosody (TRASP 2013)*, Aix-en-Provence, France, 7-10.
+
+Xu, Y., & Wang, Q. E. (2001). Pitch targets and their realization: Evidence from Mandarin Chinese. *Speech Communication*, 33(4), 319-337.
 
