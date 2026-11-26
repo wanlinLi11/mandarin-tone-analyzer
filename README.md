@@ -88,7 +88,32 @@ Raw audio is not included, so to run the pipeline you need your own recording pl
 
 
 ## Project structure
-## Licence 
+
+```
+mandarin-tone-analyzer/
+    config/
+        stimuli_nonlex.csv          # stimulus list (trial, tone code, pinyin)
+    data/
+        raw/                        # not included (private): audio, TextGrids, F0 tables 
+        processed/                  # TextGrids and F0 tables
+    docs/
+        annotation_guidelines.md    # labelling rules and decisions 
+        figures/                    # figures shown in this README
+    src/mandarin_tone_analyzer/
+        __init__.py                 # marks the folder as a Python package
+        stimuli.py                  # load stimulus list
+        segment.py                  # automatic segmentation
+        pitch.py                    # F0 extraction, cleaning, semitones
+        plot.py                     # contour figures
+        creak.py                    # creak proxy
+    pyproject.toml
+    README.md
+```
+
+
+## Licence
+Code: MIT (see `LICENSE`). Recordings are not included and not licensed for reuse.  
+
 ## References
 Hirst, D. (2011). The analysis by synthesis of speech melody: from data to model. *Journal of speech Sciences*, 1.1(2011), 55-83. 
 
