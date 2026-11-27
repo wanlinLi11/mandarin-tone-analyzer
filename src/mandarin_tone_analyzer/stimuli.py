@@ -1,19 +1,20 @@
 import pandas as pd
 
+
 def load_stimuli(path):
     df = pd.read_csv(path)
     df["pinyin"] = df["pinyin"].str.strip()
 
-    tones = df["tone_code"].str.split("+",expand=True)
+    tones = df["tone_code"].str.split("+", expand=True)
     df["tone1"] = tones[0]
     df["tone2"] = tones[1]
     df["n_syllables"] = df["tone2"].notna().map({True: 2, False: 1})
     assert len(df) == 112, f"Expected 112 rows, got {len(df)}"
     return df
 
+
 if __name__ == "__main__":
     df = load_stimuli("config/stimuli_nonlex.csv")
     print(df.head(15))
     print(df["tone_code"].value_counts().sort_values())
     print(df["n_syllables"].value_counts())
-
