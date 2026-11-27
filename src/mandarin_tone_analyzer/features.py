@@ -1,5 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np 
 
 
 
@@ -44,6 +45,23 @@ def plot_ratio_heatmap(ratios, out_path):
     fig.colorbar(im, ax=ax, label="ratio (0.5 = boundry in the middle)")
     fig.tight_layout()
     fig.savefig(out_path, dpi=150)
+
+
+def add_height_slope(df):
+    df = df.copy()
+    st_cols = [f"st_{i}" for i in range(1, 11)]
+    st = df[st_cols].to_numpy()
+    df["height_st"] = np.nanmean(st, axis=1)
+
+    dur = (df["end"] - df["start"]).to_numpy()
+    x = np.linspace(0, 1, 10)
+    slope = [np.polyfit(x[~np.isnan(row)], row[~np.isnan(row)], 1)[0] if np.sum(~np.isnan(row)) >= 3 else np.ana for row in st]
+    df["slope_st_per_s"] = np.array(slope) / dur 
+    return df
+
+
+
+
             
 
 if __name__ == "__main__":
@@ -55,4 +73,9 @@ if __name__ == "__main__":
     print(ratios.groupby("tone_code")["ratio_syl1"].agg(["mean", "count"]).round(2))
     plot_ratio_heatmap(ratios, "figures/duration_ratio_heatmap.png")
     print("Saved")
+
+    f0 = pd.read_csv('data/processed/f0_EMMA_native_nonlex.csv')
+    hs = add_height_slope(f0[f0["usable"]])
+    print(hs.groupby(["tone_code", "position"])[["height_st", "slope_st_per_s"]].mean().round(1).to_string())
+    hs.to_csv('data/processed/height_slope_EMMA_native_nonlex.csv', index=False)
     

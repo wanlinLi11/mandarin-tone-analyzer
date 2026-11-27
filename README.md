@@ -34,17 +34,19 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
     - Syllables with more than 3 of 10 points missing were marked as not usable (153 of 192 usable). 
 4. **Normalisation** (`pitch.py`): F0 converted to semitones relative to the speaker's median F0 (201.6 Hz), so contours can be compared across speakers. 
 
-**Creak measure** (`creak.py`): percentage of points without detectable F0, by tone and position, used as a proxy for creaky voice. 
+5. **Creak measure** (`creak.py`): percentage of points without detectable F0, by tone and position, used as a proxy for creaky voice. 
 
-**Duration** (`features.py`): syllable duration from the checked TextGrid boundaries; for disyllables, syllable 1 duration as a proportion of the whole word (syllable 2 = 1 - ratio). 
+6. **Duration** (`features.py`): syllable duration from the checked TextGrid boundaries; for disyllables, syllable 1 duration as a proportion of the whole word (syllable 2 = 1 - ratio). 
 
-**Tonal alignment** (`alignment.py`): timing of F0 turning points relative to the syllable boundary in disyllables (negative = before the boundary; Xu & Wang, 2001), following ProsodyPro 5.8.0 (Xu, 2013):
+7. **Tonal alignment** (`alignment.py`): timing of F0 turning points relative to the syllable boundary in disyllables (negative = before the boundary; Xu & Wang, 2001), following ProsodyPro 5.8.0 (Xu, 2013):
 - F0 sampled every 10 ms; pitch range 0.58-1.85 x median F0; spikes trimmed (3 passes) and smoothed with a 70 ms triangular window.
 - Turning point: Gaussian-weighted quadratic fit (± 20 ms) around the F0 maximum or minimum; for interpolated creaky or voiceless stretches, the centre of the stretch. 
 - One relevant point per tone: valley for T2 and T3, peak for T4. T1 and T5 have no turning point by definition. 
 - Size of the turn in semitones (into and out of the turning point).
 - Location is reported in ms from the boundary and as a proportion of the syllable (ProsodyPro's loc_ratio). 
 - Own choices: autocorrelation F0 instead of ProsodyPro's pulse marking; turning points within 15 ms of a syllable edge are flagged as "edge" (no real turn). 
+
+8. **Height and slope** (`features.py`): for every usable syllable, height = mean F0 in semitones (relative to the speaker's median), and slope = linear fit through the 10 semitone points, in semitones per second. These describe T1 and T5, which have no turning point. 
 
 
 ## Results
@@ -80,6 +82,11 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **Final T3** has no real turning point: F0 keeps falling to the end of the word (often creaky), so it is better described by its size of fall (10-12 st) than by timing. 
 - Grey points are edge values; n=4 tokens per combination. 
 
+### Height and slope
+- **T1** is level (slope within ±2 st/s), but lower in isolation and in T1+T1 (about 0 st) than before other tones (about +2 st).
+- **T5** follows the preceding tone: it falls after T1, keeps rising and stays high after T2, and is low and flat after T4 (consistent with carryover effect, Xu, 1997).
+- **T4** falls steeply in all contexts (about -19 to -27 st/s). 
+
 ## Limitations
 - **Single speaker:** all data come from one native speaker (the author), so results describe one voice, not Mandarin in general. The pipeline itself is speaker-independent. 
 - **Small samples:** 4 repetitions per disyllabic combination; some cells (e.g. isolated T3, T5 contexts) have very few usable tokens.
@@ -88,6 +95,7 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **Residual pitch errors:** two T3+T5 tokens keep a high onset artefact after cleaning. 
 - **Time normalisation:** contours are compared on 10 normalised points, which hides timing. Duration and turning-point alignment are therefore measured separately. 
 - **Turning points depend on smoothing:** settings follow ProsodyPro defaults; very flat tones (T1) or creaky stretches can produce unstable turning points.
+- **Some T3 syllable** (mainly word-final and before T4) are excluded from height and slope because creak leaves too few F0 points. 
 - **Descriptive only:** no statistical tests yet. 
 
 
@@ -143,6 +151,8 @@ Code: MIT (see `LICENSE`). Recordings are not included and not licensed for reus
 
 ## References
 Hirst, D. (2011). The analysis by synthesis of speech melody: from data to models. *Journal of Speech Sciences*, 1(1), 55-83. 
+
+Xu, Y. (1997). Contextual tonal variations in Mandarin. *Journal of Phonetics*, 25, 61-83.
 
 Xu, Y. (1998). Consistency of tone-syllable alignment across different syllable structures and speaking rates. *Phonetica*, 55(4), 179-203.
 
