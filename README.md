@@ -1,5 +1,7 @@
 # Mandarin Tone Analyzer 
 
+[![CI](https://github.com/wanlinLi11/mandarin-tone-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/wanlinLi11/mandarin-tone-analyzer/actions/workflows/ci.yml)
+
 A reproducible Python + Praat pipeline that measures Mandarin Chinese tone contours (F0) and creak from recorded speech. 
 
 
