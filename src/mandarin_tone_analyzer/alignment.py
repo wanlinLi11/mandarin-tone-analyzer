@@ -93,7 +93,7 @@ def turn_size(t, y, tp_t, tp_f0, find_max):
 
 def measure_word(pitch, s1, s2):
     t, y = f0_track(pitch, s1["start"], s2["end"])
-    y = pd.Series(y).interpolate(linit_direction="both").to_numpy()
+    y = pd.Series(y).interpolate(limit_direction="both").to_numpy()
     y_clean = smooth_f0(trim_f0(y))
     boundary = s1["end"]
     rows = []
