@@ -1,12 +1,10 @@
+import argparse
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import parselmouth
 
-WAV = "data/raw/EMMA_native_nonlex.wav"
-REF_HZ = 201.6  # median F0 (from pitch.py)
-FLOOR = 0.58 * REF_HZ  # ProsodyPro 5.8.0 range: 0.58 - 1.85*median
-CEILING = 1.85 * REF_HZ
 STEP = 0.01  # ProsodyPro F0 sample rate 100 Hz = 10 ms
 RELEVANT = {"T2": "valley", "T3": "valley", "T4": "peak"}
 
@@ -150,11 +148,24 @@ def plot_alignment(tp, out="figures/alignment_EMMA_native_nonlex.png"):
 
 
 if __name__ == "__main__":
-    sound = parselmouth.Sound(WAV)
+    parser = argparse.ArgumentParser(description="Measure F0 turning points per word.")
+    parser.add_argument("wav", help="input audio")
+    parser.add_argument("f0_csv", help="output of pitch.py")
+    parser.add_argument("out", help="output alignment CSV")
+    parser.add_argument("--figure", help="optional path for the alignment plot")
+    args = parser.parse_args()
+
+    df = pd.read_csv(args.f0_csv)
+
+    # speaker range from this recording (same Hirt rule as pitch.py)
+    ref_hz = df["ref_hz"].iloc[0]  # this speaker's median F0 (from pitch.py)
+    floor, ceiling = 0.58 * ref_hz, 1.85 * ref_hz  # Prosodypro 5.8.0. range
+    print(f"Speaker range: {floor:.0f} - {ceiling:.0f} Hz")
+
+    sound = parselmouth.Sound(args.wav)
     pitch = sound.to_pitch_ac(
-        time_step=STEP, pitch_floor=FLOOR, pitch_ceiling=CEILING, voicing_threshold=0.3
+        time_step=STEP, pitch_floor=floor, pitch_ceiling=ceiling, voicing_threshold=0.3
     )
-    df = pd.read_csv("data/processed/f0_EMMA_native_nonlex.csv")
 
     di = df[df["tone_code"].str.contains("+", regex=False)].reset_index(drop=True)
     rows = []
@@ -165,7 +176,7 @@ if __name__ == "__main__":
 
     tp = pd.DataFrame(rows)
 
-    tp.to_csv("data/processed/alignment_EMMA_native_nonlex.csv", index=False)
+    tp.to_csv(args.out, index=False)
     summary = (
         tp.groupby(["tone_code", "position", "type"])
         .agg(
@@ -179,4 +190,5 @@ if __name__ == "__main__":
     )
     print(summary.to_string())
 
-    plot_alignment(tp)
+    if args.figure:
+        plot_alignment(tp, out=args.figure)

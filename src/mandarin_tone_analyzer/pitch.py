@@ -1,3 +1,5 @@
+import argparse
+
 import numpy as np
 import pandas as pd
 import parselmouth
@@ -92,9 +94,15 @@ def to_semitones(df):
 
 
 if __name__ == "__main__":
-    syl = read_syllables("data/processed/EMMA_native_nonlex_checked.TextGrid")
+    parser = argparse.ArgumentParser(description="Extract F0 per syllable.")
+    parser.add_argument("textgrid", help="checked TextGrid")
+    parser.add_argument("wav", help="input audio")
+    parser.add_argument("out", help="output CSV")
+    args = parser.parse_args()
 
-    wav = "data/raw/EMMA_native_nonlex.wav"
+    syl = read_syllables(args.textgrid)
+    wav = args.wav
+
     # pass 1: wide range, only to learn the speaker's range
     df1 = extract_f0(wav, syl)
     q1, q3 = df1.filter(like="f0_").stack().quantile([0.25, 0.75])
@@ -125,5 +133,5 @@ if __name__ == "__main__":
     st_cols = [c for c in df.columns if c.startswith("st_")]
     print(df[df["usable"]].groupby("tone")[st_cols].mean().round(1))
 
-    df.to_csv("data/processed/f0_EMMA_native_nonlex.csv", index=False)
+    df.to_csv(args.out, index=False)
     print("Saved F0 values to CSV file.")

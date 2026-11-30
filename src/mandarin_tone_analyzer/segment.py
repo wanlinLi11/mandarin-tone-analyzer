@@ -1,3 +1,5 @@
+import argparse
+
 import parselmouth
 from parselmouth.praat import call
 
@@ -14,17 +16,21 @@ def auto_segment(wav_path, stimuli, out_path, silence_db=-25, min_silence=0.3, m
     print(f"Found {len(tokens)} tokens, expected {len(stimuli)}")
 
     if len(tokens) != len(stimuli):
-        raise ValueError("Token count mismatch: adjust silence settings")
-
-    for interval, label in zip(tokens, stimuli["tone_code"]):
-        call(tg, "Set interval text", 1, interval, label)
+        print("WARNING: count mismatch, saving unlabelled draft for manual correction")
+    else:
+        for interval, label in zip(tokens, stimuli["tone_code"]):
+            call(tg, "Set interval text", 1, interval, label)
 
     call(tg, "Save as text file", out_path)
     print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":
-    stimuli = load_stimuli("config/stimuli_nonlex.csv")
-    auto_segment(
-        "data/raw/EMMA_native_nonlex.wav", stimuli, "data/processed/EMMA_native_nonlex.TextGrid"
-    )
+    parser = argparse.ArgumentParser(description="Auto-segment a la-ma recording.")
+    parser.add_argument("wav", help="input audio, e.g. data/raw/EMMA_errors_nonlex.wav")
+    parser.add_argument("stimuli", help="stimuli CSV, e.g. config/stumuli_errors.csv")
+    parser.add_argument("out", help="output TextGrid path")
+    args = parser.parse_args()
+
+    stimuli = load_stimuli(args.stimuli)
+    auto_segment(args.wav, stimuli, args.out)
