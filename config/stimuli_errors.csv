@@ -1,106 +1,106 @@
-trial ,tone_code,pinyin,preceived_tone,error_type,produced_error,,
-1,T4+T5,làma ,T1+T5,First syllable substitution ,Produced T4 as T1,,
-2,T3+T3, lǎmǎ ,T3+T3,Correct ,,,
-3,T4,mà ,T4,Correct ,,,
-4,T2+T4,lámà ,T2+T1,Second syllable substitution ; syllable pause ,Produced T4 as T1,,
-5,T2, lá ,T2,Correct ,,,
-6,T3, mǎ ,T2,Substitution ,Produced T3 as T2,,
-7,T3,lǎ ,T3,Correct ,,,
-8,T1+T5, lāma ,T1+T5,First syllable long duration (second syllable short duration),,,
-9,T1,mā ,T2,Substitution ,Produced T1 as T2,,
-10,T4+T2, làmá ,T1+T2,First syllable substitution ,Produced T4 as T1,,
-11,T3+T5,lǎma ,T3+T5,First syllable long duration (second syllable short duration),,,
-12,T2+T1,lámā ,T2+T1,Correct ,,,
-13,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution  ,Produced T4 as T1; produced T4 as T5,,
-14,T4,là ,T4 ,Correct ,,,
-15,T2+T3,lámǎ ,T3+T3,First syllable substitution; distortion,Produced T2 as T3,,
-16,T1+T4,lāmà ,T1+T5,Second syllable substitution ,Produced T4 as T5,,
-17,T1, lā ,T1,Correct ,,,
-18,T1+T2,lāmá ,T1+T2,Distortion,,,
-19,T4+T3,làmǎ ,T1+T3,First syllable substitution; syllable_pause,Produced T4 as T1,,
-20,T1+T3,lāmǎ ,T1+T2,Second syllable substitution,Produced T3 as T2,,
-21,T4+T1,làmā ,T3+T1,First syllable substitution; syllable_pause,Produced T4 as T3,,
-22,T3+T4,lǎmà ,T3+T4,syllable_pause,Produced T3 as dipping tone,,
-23,T2,má ,T2,Correct ,,,
-24,T2+T2, lámá ,T3+T2,First syllable substitution; distortion,Produced T2 as T3,,
-25,T3+T1,lǎmā ,T3+T1,syllable_pause,Produced T3 as dipping tone,,
-26,T1+T1, lāmā ,T1+T1,Correct ,,,
-27,T3+T2,lǎmá ,T3+T1,Second syllable substitution; syllable_pause,Produced T3 as dipping tone ; produced T2 as T1,,
-28,T2+T5,láma ,T3+T5,First syllable substitution,Produced T2 as T3,,
-29,T4,mà ,T4,Correct ,,,
-30,T2+T4,lámà ,T3+T5,First syllable substitution ; second syllable substitution  ,Produced T2 as T3 ; produced T4 as T5,,
-31,T3,lǎ ,T2,Syllable substitution,Produced T3 as T2,,
-32,T1+T2,lāmá ,T1+T2,Correct ,,,
-33,T2+T3,lámǎ ,T1+T2,First syllable substitution ; second syllable substitution  ,Produced T2 as T1 ; produced T3 as T2,,
-34,T4+T1,làmā ,T1+T1,First syllable substitution; syllable_pause,Produced T4 as T1,,
-35,T4+T5,làma ,T1+T5,First syllable substitution ,Produced T4 as T1,,
-36,T4+T2,làmá ,T1+T2,First syllable substitution ,Produced T4 as T1,,
-37,T3+T1,lǎmā ,T3+T1,Distortion,Produced T3 as dipping tone,,
-38,T3+T2,lǎmá ,T3+T1,Second syllable substitution ,Produced T2 as T1,,
-39,T2,má ,T2,Correct ,,,
-40,T3, mǎ ,T3,Correct ,,,
-41,T1, mā ,T1,Correct ,,,
-42,T2,lá ,T2,Correct ,,,
-43,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution  ,Produced T4 as T1 ; produced T4 as T5,,
-44,T1+T4,lāmà ,T1+T5,Second syllable substitution ,Produced T4 as T5,,
-45,T3+T3,lǎmǎ ,T3+T2,Second syllable substitution ; distortion,Produced T3 as T2; Produced T3 as dipping tone,,
-46,T3+T5,lǎma ,T3+T5,Correct ,Produced T3 as dipping tone,,
-47,T2+T1,lámā ,T1+T1,First syllable substitution ,Produced T2 as T1,,
-48,T2+T5,láma ,T3+T5,First syllable substitution ,Produced T2 as T3,,
-49,T2+T2,lámá ,T3+T2,First syllable substitution; distortion,Produced T2 as T3,,
-50,T1+T1, lāmā ,T1+T1,Syllable_pause,,,
-51,T1,lā ,T1,Correct ,,,
-52,T4+T3,làmǎ ,T4+T2,Second syllable substitution ; distortion,T4 with low start point; produced T3 as T2,,
-55,T1+T3,lāmǎ ,T1+T3,Correct ,,,
-57,T4+T1,làmā ,T1+T1,First syllable substitution ; syllable_pause,Produced T4 as T1,,
-58,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution  ,Produced T4 as T1 ; produced T4 as T5,,
-59,T1+T2,lāmá ,T1+T2,Distortion,,,
-60,T2,má ,T1,Syllable substitution ,Produce T2 as T1,,
-62,T2+T2, lámá ,T3+T2,First syllable substitution; distortion,Produce T2 as T3,,
-63,T1+T1, lāmā ,T1+T1,Syllable_pause,,,
-64,T1,lā ,T1,Correct ,,,
-65,T4,mà ,T4,Correct ,,,
-66,T3,lǎ ,T3,Correct ,,,
-67,T3+T5,lǎma ,T3+T5,Correct ,,,
-68,T4+T2,làmá ,T1+T2,First syllable substitution,Produced T4 as T1,,
-69,T3+T2,lǎmá,T3+T2,Distortion,T2 starts very high ,,
-70,T1+T5,lāma ,T1+T5,Distortion,T5 is high,,
-71,T3,mǎ ,T3,Correct ,,,
-72,T2, lá ,T1 ,Syllable substitution ,Produce T2 as T1,,
-73,T1+T3,lāmǎ ,T1+T3,Correct ,,,
-74,T1,mā ,T1,Correct ,,,
-75,T3+T3,  lǎmǎ ,T3+T3,Correct ,Produced T3 as dipping tone,,
-76,T2+T3,lámǎ ,T1+T3,First syllable substitution,Produce T2 as T1,,
-77,T2+T1,lámā ,T1+T1,First syllable substitution ,Produce T2 as T1 ,,
-78,T4,là ,T4,Correct ,,,
-79,T4+T5, làma ,T1+T5,First syllable substitution,Produce T4 as T1 ,,
-80,T3+T1,lǎmā ,T3+T1,Distortion,Produced T3 as dipping tone,,
-81,T1+T4,lāmà ,T1+T5,Second syllable substitution,Produce T4 as T5 ,,
-82,T2+T5,láma ,T3+T5,First syllable substitution,Produce T2 as T3,,
-85,T2+T1,lámā ,T3+T1,First syllable substitution,Produce T2 as T3,,
-86,T3+T4,lǎmà ,T3+T1,Second syllable substitution,Produce T4 as T1 ,,
-87,T1+T3,lāmǎ ,T1+T2,Second syllable substitution,Produce T3 as T2,,
-88,T2+T3,lámǎ ,T3+T2,First syllable substitution ; second syllable substitution  ,Produce T2 as T3 ; Produce T3 as T2,,
-89,T3+T2,lǎmá,T3+T2,Distortion,Produced T3 as dipping tone,,
-90,T4+T1,làmā ,T1+T1,First syllable substitution,Produce T4 as T1 ,,
-91,T4+T2,làmá ,T1+T2,First syllable substitution ; syllable_pause,Produce T4 as T1 ,,
-92,T2+T5,láma ,T3+T5,First syllable substitution,Produce T2 as T3,,
-93,T2+T2, lámá ,T3+T3,First syllable substitution ; second syllable substitution  ; distortion ,Produce T2 as T3; produced T3 as dipping tone,,
-94,T4,là ,T4,Correct ,,,
-95,T4+T5,làma ,T2+T5,First syllable substitution,Produce T4 as T2 ,,
-96,T2, lá ,T2,Correct ,,,
-97,T3+T1,lǎmā ,T3+T1,Distortion,Produced T3 as dipping tone,,
-98,T2+T4, lámà ,T3+T5,First syllable substitution ; second syllable substitution  ; distortion ,Produce T2 as T3 ; produced T4 as T5,,
-99,T3,lǎ ,T3,Correct ,,,
-100,T3,mǎ ,T3,Correct ,,,
-101,T1+T2,lāmá ,T1+T2,Distortion,The second syllable sounds like T3,,
-102,T1+T4,lāmà ,T1+T5,Second syllable substitution,Produce T4 as T5,,
-104,T2,má ,T2,Correct ,,,
-105,T3+T3,  lǎmǎ ,T3+T1,Second syllable substitution ; distortion,Produced T3 as T1; produced T3 as dipping tone,,
-106,T1, lā ,T1,Correct ,,,
-107,T1,mā ,T1,Correct ,,,
-108,T4,mà ,T4,Correct ,,,
-109,T1+T1,lāmā ,T1+T1,Correct ,,,
-110,T4+T3,làmǎ ,T1+T3,First syllable substitution,Produce T4 as T1,,
-111,T3+T5,lǎma ,T3+T5,Distortion,Produced T3 as dipping tone,,
-112,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution,Produce T4 as T1 ; produced T4 as T5,,
+trial,tone_code,pinyin,perceived_tone,error_type,produced_error
+1,T4+T5,làma ,T1+T5,First syllable substitution ,Produced T4 as T1
+2,T3+T3, lǎmǎ ,T3+T3,Correct ,
+3,T4,mà ,T4,Correct ,
+4,T2+T4,lámà ,T2+T1,Second syllable substitution ; syllable pause ,Produced T4 as T1
+5,T2, lá ,T2,Correct ,
+6,T3, mǎ ,T2,Substitution ,Produced T3 as T2
+7,T3,lǎ ,T3,Correct ,
+8,T1+T5, lāma ,T1+T5,First syllable long duration (second syllable short duration),
+9,T1,mā ,T2,Substitution ,Produced T1 as T2
+10,T4+T2, làmá ,T1+T2,First syllable substitution ,Produced T4 as T1
+11,T3+T5,lǎma ,T3+T5,First syllable long duration (second syllable short duration),
+12,T2+T1,lámā ,T2+T1,Correct ,
+13,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution  ,Produced T4 as T1; produced T4 as T5
+14,T4,là ,T4,Correct ,
+15,T2+T3,lámǎ ,T3+T3,First syllable substitution; distortion,Produced T2 as T3
+16,T1+T4,lāmà ,T1+T5,Second syllable substitution ,Produced T4 as T5
+17,T1, lā ,T1,Correct ,
+18,T1+T2,lāmá ,T1+T2,Distortion,
+19,T4+T3,làmǎ ,T1+T3,First syllable substitution; syllable_pause,Produced T4 as T1
+20,T1+T3,lāmǎ ,T1+T2,Second syllable substitution,Produced T3 as T2
+21,T4+T1,làmā ,T3+T1,First syllable substitution; syllable_pause,Produced T4 as T3
+22,T3+T4,lǎmà ,T3+T4,syllable_pause,Produced T3 as dipping tone
+23,T2,má ,T2,Correct ,
+24,T2+T2, lámá ,T3+T2,First syllable substitution; distortion,Produced T2 as T3
+25,T3+T1,lǎmā ,T3+T1,syllable_pause,Produced T3 as dipping tone
+26,T1+T1, lāmā ,T1+T1,Correct ,
+27,T3+T2,lǎmá ,T3+T1,Second syllable substitution; syllable_pause,Produced T3 as dipping tone ; produced T2 as T1
+28,T2+T5,láma ,T3+T5,First syllable substitution,Produced T2 as T3
+29,T4,mà ,T4,Correct ,
+30,T2+T4,lámà ,T3+T5,First syllable substitution ; second syllable substitution  ,Produced T2 as T3 ; produced T4 as T5
+31,T3,lǎ ,T2,Syllable substitution,Produced T3 as T2
+32,T1+T2,lāmá ,T1+T2,Correct ,
+33,T2+T3,lámǎ ,T1+T2,First syllable substitution ; second syllable substitution  ,Produced T2 as T1 ; produced T3 as T2
+34,T4+T1,làmā ,T1+T1,First syllable substitution; syllable_pause,Produced T4 as T1
+35,T4+T5,làma ,T1+T5,First syllable substitution ,Produced T4 as T1
+36,T4+T2,làmá ,T1+T2,First syllable substitution ,Produced T4 as T1
+37,T3+T1,lǎmā ,T3+T1,Distortion,Produced T3 as dipping tone
+38,T3+T2,lǎmá ,T3+T1,Second syllable substitution ,Produced T2 as T1
+39,T2,má ,T2,Correct ,
+40,T3, mǎ ,T3,Correct ,
+41,T1, mā ,T1,Correct ,
+42,T2,lá ,T2,Correct ,
+43,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution  ,Produced T4 as T1 ; produced T4 as T5
+44,T1+T4,lāmà ,T1+T5,Second syllable substitution ,Produced T4 as T5
+45,T3+T3,lǎmǎ ,T3+T2,Second syllable substitution ; distortion,Produced T3 as T2; Produced T3 as dipping tone
+46,T3+T5,lǎma ,T3+T5,Correct ,Produced T3 as dipping tone
+47,T2+T1,lámā ,T1+T1,First syllable substitution ,Produced T2 as T1
+48,T2+T5,láma ,T3+T5,First syllable substitution ,Produced T2 as T3
+49,T2+T2,lámá ,T3+T2,First syllable substitution; distortion,Produced T2 as T3
+50,T1+T1, lāmā ,T1+T1,Syllable_pause,
+51,T1,lā ,T1,Correct ,
+52,T4+T3,làmǎ ,T4+T2,Second syllable substitution ; distortion,T4 with low start point; produced T3 as T2
+55,T1+T3,lāmǎ ,T1+T3,Correct ,
+57,T4+T1,làmā ,T1+T1,First syllable substitution ; syllable_pause,Produced T4 as T1
+58,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution  ,Produced T4 as T1 ; produced T4 as T5
+59,T1+T2,lāmá ,T1+T2,Distortion,
+60,T2,má ,T1,Syllable substitution ,Produce T2 as T1
+62,T2+T2, lámá ,T3+T2,First syllable substitution; distortion,Produce T2 as T3
+63,T1+T1, lāmā ,T1+T1,Syllable_pause,
+64,T1,lā ,T1,Correct ,
+65,T4,mà ,T4,Correct ,
+66,T3,lǎ ,T3,Correct ,
+67,T3+T5,lǎma ,T3+T5,Correct ,
+68,T4+T2,làmá ,T1+T2,First syllable substitution,Produced T4 as T1
+69,T3+T2,lǎmá,T3+T2,Distortion,T2 starts very high
+70,T1+T5,lāma ,T1+T5,Distortion,T5 is high
+71,T3,mǎ ,T3,Correct ,
+72,T2, lá ,T1,Syllable substitution ,Produce T2 as T1
+73,T1+T3,lāmǎ ,T1+T3,Correct ,
+74,T1,mā ,T1,Correct ,
+75,T3+T3,  lǎmǎ ,T3+T3,Correct ,Produced T3 as dipping tone
+76,T2+T3,lámǎ ,T1+T3,First syllable substitution,Produce T2 as T1
+77,T2+T1,lámā ,T1+T1,First syllable substitution ,Produce T2 as T1
+78,T4,là ,T4,Correct ,
+79,T4+T5, làma ,T1+T5,First syllable substitution,Produce T4 as T1
+80,T3+T1,lǎmā ,T3+T1,Distortion,Produced T3 as dipping tone
+81,T1+T4,lāmà ,T1+T5,Second syllable substitution,Produce T4 as T5
+82,T2+T5,láma ,T3+T5,First syllable substitution,Produce T2 as T3
+85,T2+T1,lámā ,T3+T1,First syllable substitution,Produce T2 as T3
+86,T3+T4,lǎmà ,T3+T1,Second syllable substitution,Produce T4 as T1
+87,T1+T3,lāmǎ ,T1+T2,Second syllable substitution,Produce T3 as T2
+88,T2+T3,lámǎ ,T3+T2,First syllable substitution ; second syllable substitution  ,Produce T2 as T3 ; Produce T3 as T2
+89,T3+T2,lǎmá,T3+T2,Distortion,Produced T3 as dipping tone
+90,T4+T1,làmā ,T1+T1,First syllable substitution,Produce T4 as T1
+91,T4+T2,làmá ,T1+T2,First syllable substitution ; syllable_pause,Produce T4 as T1
+92,T2+T5,láma ,T3+T5,First syllable substitution,Produce T2 as T3
+93,T2+T2, lámá ,T3+T3,First syllable substitution ; second syllable substitution  ; distortion ,Produce T2 as T3; produced T3 as dipping tone
+94,T4,là ,T4,Correct ,
+95,T4+T5,làma ,T2+T5,First syllable substitution,Produce T4 as T2
+96,T2, lá ,T2,Correct ,
+97,T3+T1,lǎmā ,T3+T1,Distortion,Produced T3 as dipping tone
+98,T2+T4, lámà ,T3+T5,First syllable substitution ; second syllable substitution  ; distortion ,Produce T2 as T3 ; produced T4 as T5
+99,T3,lǎ ,T3,Correct ,
+100,T3,mǎ ,T3,Correct ,
+101,T1+T2,lāmá ,T1+T2,Distortion,The second syllable sounds like T3
+102,T1+T4,lāmà ,T1+T5,Second syllable substitution,Produce T4 as T5
+104,T2,má ,T2,Correct ,
+105,T3+T3,  lǎmǎ ,T3+T1,Second syllable substitution ; distortion,Produced T3 as T1; produced T3 as dipping tone
+106,T1, lā ,T1,Correct ,
+107,T1,mā ,T1,Correct ,
+108,T4,mà ,T4,Correct ,
+109,T1+T1,lāmā ,T1+T1,Correct ,
+110,T4+T3,làmǎ ,T1+T3,First syllable substitution,Produce T4 as T1
+111,T3+T5,lǎma ,T3+T5,Distortion,Produced T3 as dipping tone
+112,T4+T4,làmà ,T1+T5,First syllable substitution ; second syllable substitution,Produce T4 as T1 ; produced T4 as T5
