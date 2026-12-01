@@ -178,7 +178,7 @@ if __name__ == "__main__":
     print(f"Target-tone + acoustics AUC: {roc_auc_score(y, prob_both):.2f}")
 
     # HuBERT embeddings for the same syllable, joined an the start-time ID
-    hub = pd.read_csv("data/processed/hubert_EMMA_errors_nonlex.csv")
+    hub = pd.read_csv("data/processed/hubert3_EMMA_errors_nonlex.csv")
     hub["key"] = hub["start"].round(4)
     keys = pd.DataFrame({"key": scored["start"].round(4)})
     H = keys.merge(hub.drop(columns="start"), on="key", how="left").drop(columns="key")
