@@ -106,6 +106,7 @@ def measure_word(pitch, s1, s2):
         size_in, size_out = turn_size(t[m], y_clean[m], tp_t, tp_f0, find_max)
         rows.append(
             {
+                "start": s["start"],  # syllable ID: same value as in the f0 csv
                 "tone_code": s1["tone_code"],
                 "position": s["position"],
                 "tone": s["tone"],

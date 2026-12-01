@@ -1,6 +1,11 @@
 import numpy as np
 import pandas as pd
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import GroupKFold, cross_val_predict
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 
 def add_zscore(df):
@@ -35,6 +40,37 @@ def score_shape(learner, ref):
     return out
 
 
+def score_duration(learner, native):
+    # duration relative to the speakers' own average (speaking-rate normalisation)
+    # compared with native for the same tone_code + position.
+    def rel_log_dur(df):
+        log_dur = np.log(df["end"] - df["start"])
+        return log_dur - log_dur.mean()  # remove this recording's overall tempo
+
+    nat = native.assign(rel=rel_log_dur(native))
+    stats = nat.groupby(["tone_code", "position"])["rel"].agg(["mean", "std"])
+    keys = list(zip(learner["tone_code"], learner["position"]))
+    ref = stats.reindex(keys).to_numpy()
+    out = learner.copy()
+    out["dur_ms"] = (out["end"] - out["start"]) * 1000
+    out["dur_z"] = (rel_log_dur(out).to_numpy() - ref[:, 0]) / ref[:, 1]
+    return out
+
+
+def score_timing(learner, learner_align, native_align):
+    # where the peak/valley sits in the syllable (loc_ratio, 0-1), vs native for same tone_code + position
+    starts = native_align.groupby(["tone_code", "position"])["loc_ratio"].agg(["mean", "std"])
+    align = learner_align[["start", "loc_ratio"]].copy()
+    align["key"] = align["start"].round(4)
+    out = learner.copy()
+    out["key"] = out["start"].round(4)
+    out = out.merge(align[["key", "loc_ratio"]], on="key", how="left").drop(columns="key")
+    keys = list(zip(out["tone_code"], out["position"]))
+    ref = starts.reindex(keys).to_numpy()
+    out["timing_z"] = (out["loc_ratio"].to_numpy() - ref[:, 0]) / ref[:, 1]
+    return out
+
+
 def add_labels(f0, stimuli_csv):
     # attach the perceptual labels (one per token) to each syllable row, by order
     labels = pd.read_csv(stimuli_csv)
@@ -63,9 +99,66 @@ if __name__ == "__main__":
 
     errors = add_labels(errors, "config/stimuli_errors.csv")
     errors = add_syllable_label(errors)
+    errors = score_duration(errors, native)
+    errors = score_timing(
+        errors,
+        pd.read_csv("data/processed/alignment_EMMA_errors_nonlex.csv"),
+        pd.read_csv("data/processed/alignment_EMMA_native_nonlex.csv"),
+    )
     scored = score_shape(errors[errors["usable"]], ref)
+
     print(scored.groupby("syllable_correct")["shape_rmse"].describe().round(2))
+    print(scored.groupby("syllable_correct")["dur_z"].describe().round(2))
+
+    ok = scored["dur_z"].notna()
+    auc = roc_auc_score(~scored.loc[ok, "syllable_correct"], scored.loc[ok, "dur_z"].abs())
+    print(f"Duration AUC: {auc:.2f}")
 
     ok = scored["shape_rmse"].notna()
     auc = roc_auc_score(~scored.loc[ok, "syllable_correct"], scored.loc[ok, "shape_rmse"])
     print(f"Shape AUC: {auc:.2f}")
+
+    ok = scored["timing_z"].notna()
+    print("Timing n:", ok.sum())
+    auc = roc_auc_score(~scored.loc[ok, "syllable_correct"], scored.loc[ok, "timing_z"].abs())
+    print(f"Timing AUC: {auc:.2f}")
+
+    X = pd.DataFrame(
+        {
+            "shape": scored["shape_rmse"],
+            "dur": scored["dur_z"],
+            "timing": scored["timing_z"].abs(),
+        }
+    )
+
+    y = ~scored["syllable_correct"]  # 1 = heard as wrong
+    model = make_pipeline(
+        SimpleImputer(strategy="median", add_indicator=True),
+        StandardScaler(),
+        LogisticRegression(),
+    )
+
+    cv = GroupKFold(n_splits=5)
+    prob = cross_val_predict(model, X, y, groups=scored["token"], cv=cv, method="predict_proba")[
+        :, 1
+    ]
+    print(f"Combined AUC (5-fold, grouped by word): {roc_auc_score(y, prob):.2f}")
+
+    model.fit(X, y)
+    names = model[:-1].get_feature_names_out(X.columns)
+    coefs = model[-1].coef_[0]
+    print(pd.Series(coefs, index=names).round(2).sort_values())
+
+    # baseline: knows only WHICH tone/position was intended, no acoutics
+    X_tone = pd.get_dummies(scored["tone"] + "_" + scored["position"].astype(str))
+    prob_tone = cross_val_predict(
+        LogisticRegression(), X_tone, y, groups=scored["token"], cv=cv, method="predict_proba"
+    )[:, 1]
+    print(f"Target-tone-only AUC: {roc_auc_score(y, prob_tone):.2f}")
+
+    # acoustics on top of the target tone
+    X_both = pd.concat([X_tone, X], axis=1)
+    prob_both = cross_val_predict(
+        model, X_both, y, groups=scored["token"], cv=cv, method="predict_proba"
+    )[:, 1]
+    print(f"Target-tone + acoustics AUC: {roc_auc_score(y, prob_both):.2f}")
