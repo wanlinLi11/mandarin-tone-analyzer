@@ -10,6 +10,7 @@ This project takes audio recordings of Mandarin syllables and produces cleaned, 
 It uses automatic segmentation, pitch extraction with error filtering, and semitone normalisation, and it measures creak as a separate cue for Tone 3. 
 It is a single-speaker case study (the author, a native speaker) using nonsense syllables (la, ma) in all tone combinations. 
 The pipeline is speaker-independent, so other voices, learners or TTS output can be added without code changes. 
+It also scores learner-style productions against the native reference and compares explainable F0 features with a self-supervised speech model (Chinese HuBERT). 
 
 
 ## Data
@@ -21,12 +22,13 @@ The pipeline is speaker-independent, so other voices, learners or TTS output can
 - **Recording:** one WAV file (`data/raw/EMMA_native_nonlex.wav`), 44.1 kHz, mono
 - **Stimulus list:** `config/stimuli_nonlex.csv` (trial, tone code, pinyin)
 - **Annotation:** automatic segmentation, then manual checking in Praat. Labelling rules are in `docs/annotation_guidelines.md`
+- **Learner-style set:** a second recording (`data/raw/EMMA_errors_nonlex.wav`) of the same stimuli in a new random order, deliberately imitating typical non-native tone errors. 105 tokens, labelled perceptually (`perceived_tone`) *before* any scoring. Labels are in `config/stimuli_errors.csv`. 
 
 Raw audio is not included in this repository. 
 
 
 ## Method
-The pipeline runs in four steps (Python, using Praat via `parselmouth`):
+The pipeline runs in these steps (Python, using Praat via `parselmouth`):
 
 1. **Segmentation** (`segment.py`): tokens detected automatically with Praat's silence detection, then syllable boundaries checked and corrected in a Praat TextGrid.
 2. **Pitch extraction** (`pitch.py`): F0 measured at 10 time-normalised points per syllable (first and last 10% trimmed), using autocorrelation (time step 5 ms). 
@@ -49,6 +51,13 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - Own choices: autocorrelation F0 instead of ProsodyPro's pulse marking; turning points within 15 ms of a syllable edge are flagged as "edge" (no real turn). 
 
 8. **Height and slope** (`features.py`): for every usable syllable, height = mean F0 in semitones (relative to the speaker's median), and slope = linear fit through the 10 semitone points, in semitones per second. These describe T1 and T5, which have no turning point. 
+
+9. **Scoring** (`scoring.py`, `embeddings.py`): each learner syllable is compared with the native reference for the same tone combination and position.
+- Speaker normalisation: semitone points converted to z-scores per recording (Rose, 1987), so no numbers are set by hand per speaker.
+- Features: shape distance (RMSE to the native mean contour), duration (log duration minus the recording mean, i.e. speaking-rate normalised) and timing (loc_ratio of the turning point). 
+- Model: logistic regression, 5-fold cross-validation grouped by word (both syllables of a word always in the same fold). Metric: ROC AUC against the perceptual labels. 
+- Benchmark: Chinese HuBERT (`TencentGameMate/chinese-hubert-base`, layer 9; Hsu et al., 2021), averaged over the beginning, middle and end of each syllable, reduced with PCA, same classifier and folds.
+- Own choices: 3-part pooling, PCA to 20 components, speaking-rate normalisation by recording mean. 
 
 
 ## Results
@@ -89,6 +98,21 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **T5** follows the preceding tone: it falls after T1, keeps rising and stays high after T2, and is low and flat after T4 (consistent with carryover effect, Xu, 1997).
 - **T4** falls steeply in all contexts (about -19 to -27 st/s). 
 
+### Scoring evaluation
+| Features | AUC | Above baseline |
+|---|---|---|
+| Target tone only (no audio) | 0.83 | - |
+| + F0 features (shape, duration, timing) | **0.87** | **+0.04** |
+| + Chinese HuBERT (3-part pooling) | 0.85 | +0.02 |
+| + Chinese HuBERT (mean pooling) | 0.83 | +0.00 |
+
+- **Trivial baseline first:** knowing only the intended tone already gives AUC 0.83, because the errors cluster on T2, T3 and T4. Acoustic features alone reached 0.77, mostly by learning the same thing. The real contribution of a method is what it adds above the baseline. 
+- **F0 features vs HuBERT:** explainable F0 features match or slightly beat off-the-shelf HuBERT at a fraction of the compute, and they can say *why* a tone is wrong (e.g. an early T4 peak).
+- **Pooling matters:** keeping beginning, middle and end helped HuBERT (+0.02 vs mean pooling), consistent with tone being a movement over time.
+- **Single features are weak:** shape 0.63, duration 0.54, timing 0.46 on their own. 
+
+
+
 ## Limitations
 - **Single speaker:** all data come from one native speaker (the author), so results describe one voice, not Mandarin in general. The pipeline itself is speaker-independent. 
 - **Small samples:** 4 repetitions per disyllabic combination; some cells (e.g. isolated T3, T5 contexts) have very few usable tokens.
@@ -97,8 +121,10 @@ The pipeline runs in four steps (Python, using Praat via `parselmouth`):
 - **Residual pitch errors:** two T3+T5 tokens keep a high onset artefact after cleaning. 
 - **Time normalisation:** contours are compared on 10 normalised points, which hides timing. Duration and turning-point alignment are therefore measured separately. 
 - **Turning points depend on smoothing:** settings follow ProsodyPro defaults; very flat tones (T1) or creaky stretches can produce unstable turning points.
-- **Some T3 syllable** (mainly word-final and before T4) are excluded from height and slope because creak leaves too few F0 points. 
-- **Descriptive only:** no statistical tests yet. 
+- **Some T3 syllables** (mainly word-final and before T4) are excluded from height and slope because creak leaves too few F0 points. 
+- **No significant tests:** contour, duration and alignment results are descriptive, and AUC differences have no confidence intervals yet. 
+- **Evaluation size:** one speaker and about 150 scored syllables, so differences of a few AUC points are within noise. HuBERT was not fine-tuned. 
+- **Native reference:** includes the native token being scored (leave-one-out is future work), and there is no reference for word-final T3 because of creak. 
 
 
 ## How to run
@@ -129,6 +155,7 @@ Raw audio is not included, so to run the pipeline you need your own recording pl
 mandarin-tone-analyzer/
     config/
         stimuli_nonlex.csv          # stimulus list (trial, tone code, pinyin)
+        stimuli_errors.csv          # learner-style set with perceptual labels
     data/                           # not included (private): audio, TextGrids, F0 tables 
     docs/
         annotation_guidelines.md    # labelling rules and decisions 
@@ -142,6 +169,9 @@ mandarin-tone-analyzer/
         creak.py                    # creak proxy
         features.py                 # syllable duration and boundary position
         alignment.py                # F0 turning points and tonal alignment 
+        scoring.py                  # z-scores, native reference, features, evaluation
+        embeddings.py               # Chinese HuBERT embeddings (benchmark)
+    tests/                          # pytest unit tests
     pyproject.toml
     README.md
     LICENSE
@@ -153,6 +183,10 @@ Code: MIT (see `LICENSE`). Recordings are not included and not licensed for reus
 
 ## References
 Hirst, D. (2011). The analysis by synthesis of speech melody: from data to models. *Journal of Speech Sciences*, 1(1), 55-83. 
+
+Hsu, W.-N., Bolte, B., Tsai, Y.-H. H., Lakhotia, K., Salakhutdinov, R., & Mohamed, A. (2021). HuBERT: Self-supervised speech representation learning by masked prediction of hidden units. *IEEE/ACM Transactions on Audio, Speech, and Language Processing*, 29, 3451-3460. 
+
+Rose, P. (1987). Considerations in the normalisation of the fundamental frequency of linguistic tone. *Speech Communication*, 6(4), 343-352.
 
 Xu, Y. (1997). Contextual tonal variations in Mandarin. *Journal of Phonetics*, 25, 61-83.
 
