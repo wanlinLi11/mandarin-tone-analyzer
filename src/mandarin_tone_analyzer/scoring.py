@@ -1,5 +1,7 @@
 import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.decomposition import PCA
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
@@ -90,6 +92,17 @@ def add_syllable_label(df):
     return df
 
 
+def hubert_pipeline(hubert_cols, extra_cols):
+    # PCA only on the HuBERT columns; extra columns (target tone) pass through unchanged
+    prep = ColumnTransformer(
+        [
+            ("hubert", make_pipeline(StandardScaler(), PCA(n_components=20)), hubert_cols),
+            ("extra", "passthrough", extra_cols),
+        ]
+    )
+    return make_pipeline(prep, LogisticRegression(max_iter=1000))
+
+
 if __name__ == "__main__":
     native = add_zscore(pd.read_csv("data/processed/f0_EMMA_native_nonlex.csv"))
     errors = add_zscore(pd.read_csv("data/processed/f0_EMMA_errors_nonlex.csv"))
@@ -163,3 +176,20 @@ if __name__ == "__main__":
         model, X_both, y, groups=scored["token"], cv=cv, method="predict_proba"
     )[:, 1]
     print(f"Target-tone + acoustics AUC: {roc_auc_score(y, prob_both):.2f}")
+
+    # HuBERT embeddings for the same syllable, joined an the start-time ID
+    hub = pd.read_csv("data/processed/hubert_EMMA_errors_nonlex.csv")
+    hub["key"] = hub["start"].round(4)
+    keys = pd.DataFrame({"key": scored["start"].round(4)})
+    H = keys.merge(hub.drop(columns="start"), on="key", how="left").drop(columns="key")
+    H.index = scored.index  # line up with other feature tables
+
+    for label, feats, extra in [
+        ("HuBERT only", H, []),
+        ("Target tone + HuBERT", pd.concat([H, X_tone], axis=1), list(X_tone.columns)),
+    ]:
+        model_h = hubert_pipeline(list(H.columns), extra)
+        p = cross_val_predict(
+            model_h, feats, y, groups=scored["token"], cv=cv, method="predict_proba"
+        )[:, 1]
+        print(f"{label} AUC: {roc_auc_score(y, p):.2f}")
