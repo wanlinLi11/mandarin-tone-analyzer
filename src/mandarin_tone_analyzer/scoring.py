@@ -58,7 +58,8 @@ def score_duration(learner, native):
 
 
 def score_timing(learner, learner_align, native_align):
-    # where the peak/valley sits in the syllable (loc_ratio, 0-1), vs native for same tone_code + position
+    # where the peak/valley sits in the syllable (loc_ratio, 0-1),
+    # compare with native for same tone_code + position
     starts = native_align.groupby(["tone_code", "position"])["loc_ratio"].agg(["mean", "std"])
     align = learner_align[["start", "loc_ratio"]].copy()
     align["key"] = align["start"].round(4)
