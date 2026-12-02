@@ -103,12 +103,12 @@ The pipeline runs in these steps (Python, using Praat via `parselmouth`):
 |---|---|---|
 | Target tone only (no audio) | 0.83 | - |
 | + F0 features (shape, duration, timing) | **0.87** | **+0.04** |
-| + Chinese HuBERT (3-part pooling) | 0.85 | +0.02 |
+| + Chinese HuBERT (3-part pooling) | 0.86 | +0.03 |
 | + Chinese HuBERT (mean pooling) | 0.83 | +0.00 |
 
 - **Trivial baseline first:** knowing only the intended tone already gives AUC 0.83, because the errors cluster on T2, T3 and T4. Acoustic features alone reached 0.77, mostly by learning the same thing. The real contribution of a method is what it adds above the baseline. 
 - **F0 features vs HuBERT:** explainable F0 features match or slightly beat off-the-shelf HuBERT at a fraction of the compute, and they can say *why* a tone is wrong (e.g. an early T4 peak).
-- **Pooling matters:** keeping beginning, middle and end helped HuBERT (+0.02 vs mean pooling), consistent with tone being a movement over time.
+- **Pooling matters:** keeping beginning, middle and end helped HuBERT (+0.03 vs mean pooling), consistent with tone being a movement over time.
 - **Single features are weak:** shape 0.63, duration 0.54, timing 0.46 on their own. 
 
 

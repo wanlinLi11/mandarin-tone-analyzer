@@ -1,3 +1,5 @@
+import argparse
+
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -43,7 +45,7 @@ def score_shape(learner, ref):
 
 
 def score_duration(learner, native):
-    # duration relative to the speakers' own average (speaking-rate normalisation)
+    # duration relative to the speaker's own average (speaking-rate normalisation)
     # compared with native for the same tone_code + position.
     def rel_log_dur(df):
         log_dur = np.log(df["end"] - df["start"])
@@ -62,14 +64,14 @@ def score_duration(learner, native):
 def score_timing(learner, learner_align, native_align):
     # where the peak/valley sits in the syllable (loc_ratio, 0-1),
     # compare with native for same tone_code + position
-    starts = native_align.groupby(["tone_code", "position"])["loc_ratio"].agg(["mean", "std"])
+    stats = native_align.groupby(["tone_code", "position"])["loc_ratio"].agg(["mean", "std"])
     align = learner_align[["start", "loc_ratio"]].copy()
     align["key"] = align["start"].round(4)
     out = learner.copy()
     out["key"] = out["start"].round(4)
     out = out.merge(align[["key", "loc_ratio"]], on="key", how="left").drop(columns="key")
     keys = list(zip(out["tone_code"], out["position"]))
-    ref = starts.reindex(keys).to_numpy()
+    ref = stats.reindex(keys).to_numpy()
     out["timing_z"] = (out["loc_ratio"].to_numpy() - ref[:, 0]) / ref[:, 1]
     return out
 
@@ -96,7 +98,11 @@ def hubert_pipeline(hubert_cols, extra_cols):
     # PCA only on the HuBERT columns; extra columns (target tone) pass through unchanged
     prep = ColumnTransformer(
         [
-            ("hubert", make_pipeline(StandardScaler(), PCA(n_components=20)), hubert_cols),
+            (
+                "hubert",
+                make_pipeline(StandardScaler(), PCA(n_components=20, random_state=0)),
+                hubert_cols,
+            ),
             ("extra", "passthrough", extra_cols),
         ]
     )
@@ -104,20 +110,31 @@ def hubert_pipeline(hubert_cols, extra_cols):
 
 
 if __name__ == "__main__":
-    native = add_zscore(pd.read_csv("data/processed/f0_EMMA_native_nonlex.csv"))
-    errors = add_zscore(pd.read_csv("data/processed/f0_EMMA_errors_nonlex.csv"))
+    parser = argparse.ArgumentParser(
+        description="Score learner syllables against a native reference"
+    )
+    parser.add_argument("native_f0", help="f0 CSV of the native reference (pitch.py)")
+    parser.add_argument("learner_f0", help="f0 CSV of the learner recording (pitch.py)")
+    parser.add_argument("labels", help="stimulus CSV with perceived_tone labels.")
+    parser.add_argument("native_align", help="alignment CSV of the native reference")
+    parser.add_argument("learner_align", help="alignment CSV of the learner recording")
+    parser.add_argument("--hubert", help="optional HuBERT embeddings CSV (embeddings.py)")
+    args = parser.parse_args()
+
+    native = add_zscore(pd.read_csv(args.native_f0))
+    errors = add_zscore(pd.read_csv(args.learner_f0))
     ref = build_reference(native)
 
     missing = set(zip(errors["tone_code"], errors["position"])) - set(ref.index)
     print("No native reference for:", sorted(missing))
 
-    errors = add_labels(errors, "config/stimuli_errors.csv")
+    errors = add_labels(errors, args.labels)
     errors = add_syllable_label(errors)
     errors = score_duration(errors, native)
     errors = score_timing(
         errors,
-        pd.read_csv("data/processed/alignment_EMMA_errors_nonlex.csv"),
-        pd.read_csv("data/processed/alignment_EMMA_native_nonlex.csv"),
+        pd.read_csv(args.learner_align),
+        pd.read_csv(args.native_align),
     )
     scored = score_shape(errors[errors["usable"]], ref)
 
@@ -163,7 +180,7 @@ if __name__ == "__main__":
     coefs = model[-1].coef_[0]
     print(pd.Series(coefs, index=names).round(2).sort_values())
 
-    # baseline: knows only WHICH tone/position was intended, no acoutics
+    # baseline: knows only WHICH tone/position was intended, no acoustics
     X_tone = pd.get_dummies(scored["tone"] + "_" + scored["position"].astype(str))
     prob_tone = cross_val_predict(
         LogisticRegression(), X_tone, y, groups=scored["token"], cv=cv, method="predict_proba"
@@ -177,19 +194,20 @@ if __name__ == "__main__":
     )[:, 1]
     print(f"Target-tone + acoustics AUC: {roc_auc_score(y, prob_both):.2f}")
 
-    # HuBERT embeddings for the same syllable, joined an the start-time ID
-    hub = pd.read_csv("data/processed/hubert3_EMMA_errors_nonlex.csv")
-    hub["key"] = hub["start"].round(4)
-    keys = pd.DataFrame({"key": scored["start"].round(4)})
-    H = keys.merge(hub.drop(columns="start"), on="key", how="left").drop(columns="key")
-    H.index = scored.index  # line up with other feature tables
+    # HuBERT embeddings for the same syllable, joined on the start-time ID
+    if args.hubert:
+        hub = pd.read_csv(args.hubert)
+        hub["key"] = hub["start"].round(4)
+        keys = pd.DataFrame({"key": scored["start"].round(4)})
+        H = keys.merge(hub.drop(columns="start"), on="key", how="left").drop(columns="key")
+        H.index = scored.index  # line up with other feature tables
 
-    for label, feats, extra in [
-        ("HuBERT only", H, []),
-        ("Target tone + HuBERT", pd.concat([H, X_tone], axis=1), list(X_tone.columns)),
-    ]:
-        model_h = hubert_pipeline(list(H.columns), extra)
-        p = cross_val_predict(
-            model_h, feats, y, groups=scored["token"], cv=cv, method="predict_proba"
-        )[:, 1]
-        print(f"{label} AUC: {roc_auc_score(y, p):.2f}")
+        for label, feats, extra in [
+            ("HuBERT only", H, []),
+            ("Target tone + HuBERT", pd.concat([H, X_tone], axis=1), list(X_tone.columns)),
+        ]:
+            model_h = hubert_pipeline(list(H.columns), extra)
+            p = cross_val_predict(
+                model_h, feats, y, groups=scored["token"], cv=cv, method="predict_proba"
+            )[:, 1]
+            print(f"{label} AUC: {roc_auc_score(y, p):.2f}")
