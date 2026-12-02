@@ -136,15 +136,42 @@ cd mandarin-tone-analyzer
 uv sync
 ```
 
-Pipeline (run in order, from the project root):
+Pipeline (run in order, from the project root). Example for one native and one learner recording:
+
+**1. Native reference**
 ```bash
-uv run python src/mandarin_tone_analyzer/pitch.py       # extract, clean, normalise F0
+# automatic segmentation -> TextGrid (then check boundaries by hand in Praat)
+uv run python src/mandarin_tone_analyzer/segment.py data/raw/EMMA_native_nonlex.wav config/stimuli_nonlex.csv data/processed/EMMA_native_nonlex.TextGrid 
+
+# F0 extraction, cleaning, semitones 
+uv run python src/mandarin_tone_analyzer/pitch.py data/processed/EMMA_native_nonlex_checked.TextGrid data/raw/EMMA_native_nonlex.wav data/processed/f0_EMMA_native_nonlex.csv
+
+# turning points and alignment
+uv run python src/mandarin_tone_analyzer/alignment.py data/raw/EMMA_native_nonlex.wav data/processed/f0_EMMA_native_nonlex.csv data/processed/alignment_EMMA_native_nonlex.csv --figure docs/figures/alignment_EMMA_native_nonlex.png
+
+# descriptive figures 
 uv run python src/mandarin_tone_analyzer/plot.py        # contour figures
 uv run python src/mandarin_tone_analyzer/creak.py       # creak summary and figure
 uv run python src/mandarin_tone_analyzer/features.py    # duration and boundary heatmap
-uv run python src/mandarin_tone_analyzer/alignment.py   # turning points and alignment figure 
 ```
-Outputs: `data/processed/f0_EMMA_native_nonlex.csv`, `data/processed/alignment_EMMA_native_nonlex.csv` and `figures/`
+
+**2. Learner recording:** run `segment.py`, `pitch.py` and `alignment.py` in the same way, with the learner files (`EMMA_errors_nonlex`, `config/stimuli_errors.csv`).
+
+**3. Scoring**
+```bash
+# optional: HuBERT embeddings (benchmark)
+uv run python src/mandarin_tone_analyzer/embeddings.py
+
+uv run python src/mandarin_tone_analyzer/scoring.py \
+    data/processed/f0_EMMA_native_nonlex.csv \
+    data/processed/f0_EMMA_errors_nonlex.csv \
+    config/stimuli_errors.csv \
+    data/processed/alignment_EMMA_native_nonlex.csv \
+    data/processed/alignment_EMMA_errors_nonlex.csv \
+    --hubert data/processed/hubert3_EMMA_errors_nonlex.csv
+```
+
+Outputs: F0 and alignment tables in `data/processed/`, figures in `figures/` and `docs/figures/`, and AUC results printed to the terminal. 
 
 Raw audio is not included, so to run the pipeline you need your own recording plus a checked TextGrid. 
 
