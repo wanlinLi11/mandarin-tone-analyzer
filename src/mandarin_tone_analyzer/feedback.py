@@ -1,0 +1,99 @@
+"""Turn measured z-scores into readable feedback sentences."""
+
+import math
+
+# Own choice: |z| < 1 is within normal native variation, 1-2 is a mild
+# deviation, > 2 is a clear deviation (common rule of thumb for z-scores).
+MILD = 1.0
+CLEAR = 2.0
+
+
+def describe_z(z):
+    """Return 'ok', 'mild' or 'clear' for one z-score (None is missing)."""
+    if z is None or math.isnan(z):
+        return None
+    size = abs(z)
+    if size < MILD:
+        return "ok"
+    if size < CLEAR:
+        return "mild"
+    return "clear"
+
+
+DURATION_TEXT = {
+    "short": "You're saying this sound a little quickly. "
+    "Take your time and let it ring out a bit longer.",
+    "long": "You're holding this sound a little long. "
+    "Say it a bit more lightly, so it flows into the next one.",
+}
+
+
+# Timing of the pitch turn (Xu 1998; Xu 2001): T2 and T3 = low point (valley).
+# T4 = high point (peak). T1 and T5 have no turning point, so no timing advice.
+TIMING_TEXT = {
+    "T2": {
+        "early": "Your voice is going up nicely, but it lifts off a bit too soon. "
+        "Stay low for a moment first, then let your voice rise, as if asking 'huh?'.",
+        "late": "Your voice gets up there in the end, but it starts rising a bit late. "
+        "Start climbing straight away, so your voice is high by the end of the sound.",
+    },
+    "T3": {
+        "early": "Good, your voice is going nice and low! "
+        "Just stay down there a little longer. Relax and let your voice sit low.",
+        "late": "Your voice finds the bottom, but a bit late. "
+        "Try dropping down sooner. Staying low is the key to this sound.",
+    },
+    "T4": {
+        "early": "Your voice drops nice and clearly, well done! It just drops a bit early. "
+        "Start high and hold it for a moment, then drop, like a firm 'No!'.",
+        "late": "Your voice drops nice and clearly, well done! It just drops a bit late. "
+        "Let your voice fall sooner, like a firm 'No!'.",
+    },
+}
+
+LEVEL_LABEL = {
+    "mild": "Almost there! ",
+    "clear": "Let's practise this one: ",
+}
+
+
+def sentence_for(measure, z, tone=None):
+    """Return learner-friendly feedback for one measure, or None if nothing to say."""
+    level = describe_z(z)
+    if level is None or level == "ok":
+        return None
+    if measure == "dur_z":
+        text = DURATION_TEXT["long" if z > 0 else "short"]
+    elif measure == "timing_z":
+        if tone not in TIMING_TEXT:
+            return None
+        text = TIMING_TEXT[tone]["late" if z > 0 else "early"]
+    else:
+        raise ValueError(f"Unknown measure: {measure}")
+    return LEVEL_LABEL[level] + text
+
+
+POSITION_NAME = {1: "first sound", 2: "second sound"}
+
+PRAISE_TEXT = [
+    "Perfect! This one sounds just like a native speaker.",
+    "Excellent, keep it exactly like this!",
+    "Spot on! Your voice moves just the right way here.",
+]
+
+
+def feedback_for_sound(row, n_syllables=2):
+    """Return a teacher-style message for one sound (one row of the scored table)."""
+    if n_syllables == 1:
+        where = "This word"
+    else:
+        where = POSITION_NAME.get(row["position"], "This sound").capitalize()
+    tips = [
+        sentence_for("dur_z", row.get("dur_z")),
+        sentence_for("timing_z", row.get("timing_z"), tone=row.get("tone")),
+    ]
+    tips = [t for t in tips if t is not None]
+    if not tips:
+        praise = PRAISE_TEXT[int(row.get("start", 0) * 1000) % len(PRAISE_TEXT)]
+        return f"✅ {where}: {praise}"
+    return f"🎯 {where}: " + " ".join(tips)
