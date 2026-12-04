@@ -88,6 +88,9 @@ def feedback_for_sound(row, n_syllables=2):
         where = "This word"
     else:
         where = POSITION_NAME.get(row["position"], "This sound").capitalize()
+    if not row.get("usable", True):
+        return f"🎧 {where}: I couldn't hear this one clearly. Could you record it once more?"
+
     tips = [
         sentence_for("dur_z", row.get("dur_z")),
         sentence_for("timing_z", row.get("timing_z"), tone=row.get("tone")),

@@ -48,32 +48,44 @@ def score_shape(learner, ref):
 def score_duration(learner, native):
     # duration relative to the speaker's own average (speaking-rate normalisation)
     # compared with native for the same tone_code + position.
+    # Own choice: one pooled within-group std instead of a std per group, because
+    # each native group has only ~4 tokens and per-group stds were unstable.
     def rel_log_dur(df):
         log_dur = np.log(df["end"] - df["start"])
         return log_dur - log_dur.mean()  # remove this recording's overall tempo
 
     nat = native.assign(rel=rel_log_dur(native))
-    stats = nat.groupby(["tone_code", "position"])["rel"].agg(["mean", "std"])
+    groups = nat.groupby(["tone_code", "position"])["rel"]
+    resid = nat["rel"] - groups.transform("mean")
+    pooled_std = np.sqrt((resid**2).sum() / (len(nat) - groups.ngroups))
+
     keys = list(zip(learner["tone_code"], learner["position"]))
-    ref = stats.reindex(keys).to_numpy()
+    ref_mean = groups.mean().reindex(keys).to_numpy()
     out = learner.copy()
     out["dur_ms"] = (out["end"] - out["start"]) * 1000
-    out["dur_z"] = (rel_log_dur(out).to_numpy() - ref[:, 0]) / ref[:, 1]
+    out["dur_z"] = (rel_log_dur(out).to_numpy() - ref_mean) / pooled_std
     return out
 
 
 def score_timing(learner, learner_align, native_align):
     # where the peak/valley sits in the syllable (loc_ratio, 0-1),
     # compare with native for same tone_code + position
-    stats = native_align.groupby(["tone_code", "position"])["loc_ratio"].agg(["mean", "std"])
+    # Own choice: pooled within-group std (as in score_duration), because each
+    # native group has only ~4 tokens.
+
+    nat = native_align.dropna(subset=["loc_ratio"])
+    groups = nat.groupby(["tone_code", "position"])["loc_ratio"]
+    resid = nat["loc_ratio"] - groups.transform("mean")
+    pooled_std = np.sqrt((resid**2).sum() / (len(nat) - groups.ngroups))
+
     align = learner_align[["start", "loc_ratio"]].copy()
     align["key"] = align["start"].round(4)
     out = learner.copy()
     out["key"] = out["start"].round(4)
     out = out.merge(align[["key", "loc_ratio"]], on="key", how="left").drop(columns="key")
     keys = list(zip(out["tone_code"], out["position"]))
-    ref = stats.reindex(keys).to_numpy()
-    out["timing_z"] = (out["loc_ratio"].to_numpy() - ref[:, 0]) / ref[:, 1]
+    ref_mean = groups.mean().reindex(keys).to_numpy()
+    out["timing_z"] = (out["loc_ratio"].to_numpy() - ref_mean) / pooled_std
     return out
 
 
