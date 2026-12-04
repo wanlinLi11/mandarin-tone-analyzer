@@ -110,6 +110,28 @@ def hubert_pipeline(hubert_cols, extra_cols):
     return make_pipeline(prep, LogisticRegression(max_iter=1000))
 
 
+def acoustic_features(scored):
+    """ "Build the model's input table (same for training and scoring)"""
+    return pd.DataFrame(
+        {
+            "shape": scored["shape_rmse"],
+            "dur": scored["dur_z"],
+            "timing": scored["timing_z"].abs(),
+        }
+    )
+
+
+def load_model(path):
+    """Load a model saved with --save-model"""
+    return joblib.load(path)
+
+
+def predict_error_prob(bundle, scored):
+    """Return, per sound, the probability that a listener would hear it was wrong"""
+    X = acoustic_features(scored)[bundle["features"]]
+    return bundle["model"].predict_proba(X)[:, 1]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Score learner syllables against a native reference"
@@ -156,13 +178,7 @@ if __name__ == "__main__":
     auc = roc_auc_score(~scored.loc[ok, "syllable_correct"], scored.loc[ok, "timing_z"].abs())
     print(f"Timing AUC: {auc:.2f}")
 
-    X = pd.DataFrame(
-        {
-            "shape": scored["shape_rmse"],
-            "dur": scored["dur_z"],
-            "timing": scored["timing_z"].abs(),
-        }
-    )
+    X = acoustic_features(scored)
 
     y = ~scored["syllable_correct"]  # 1 = heard as wrong
     model = make_pipeline(
