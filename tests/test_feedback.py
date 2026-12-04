@@ -1,6 +1,11 @@
 import math
 
-from mandarin_tone_analyzer.feedback import describe_z, sentence_for
+from mandarin_tone_analyzer.feedback import (
+    describe_z,
+    feedback_for_sound,
+    feedback_for_word,
+    sentence_for,
+)
 
 
 def test_describe_z_levels():
@@ -21,3 +26,18 @@ def test_sentence_for_direction_and_strength():
     )
     assert sentence_for("timing_z", -2.4, tone="T1") is None
     assert sentence_for("dur_z", 0.3) is None
+
+
+def test_feedback_for_sound_praise_and_tip():
+    good = {"position": 1, "dur_z": 0.2, "timing_z": None, "tone": "T1", "start": 1.0}
+    off = {"position": 2, "dur_z": 0.4, "timing_z": -2.3, "tone": "T4", "start": 1.3}
+    assert feedback_for_sound(good).startswith("✅ First sound:")
+    assert feedback_for_sound(off).startswith("🎯 Second sound:")
+
+
+def test_feedback_for_word_summary():
+    good = {"position": 1, "dur_z": 0.2, "timing_z": None, "tone": "T1", "start": 1.0}
+    off = {"position": 2, "dur_z": 0.4, "timing_z": -2.3, "tone": "T4", "start": 1.3}
+    report = feedback_for_word([good, off], "lā mà")
+    assert report.startswith("👍 lā mà:")
+    assert "1 of 2" in report

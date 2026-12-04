@@ -97,3 +97,17 @@ def feedback_for_sound(row, n_syllables=2):
         praise = PRAISE_TEXT[int(row.get("start", 0) * 1000) % len(PRAISE_TEXT)]
         return f"✅ {where}: {praise}"
     return f"🎯 {where}: " + " ".join(tips)
+
+
+def feedback_for_word(rows, pinyin):
+    """Return a short teacher-style report for one word (its rows, in order)"""
+    n = len(rows)
+    lines = [feedback_for_sound(row, n_syllables=n) for row in rows]
+    n_perfect = sum(line.startswith("✅") for line in lines)
+    if n_perfect == n:
+        header = f"🌟 {pinyin}: Wonderful, this whole word sounds great!"
+    elif n_perfect == 0:
+        header = f"💪 {pinyin}: Good effort! Let's polish this word together."
+    else:
+        header = f"👍 {pinyin}: Nice work, {n_perfect} of {n} sounds are already spot on!"
+    return "\n".join([header] + ["  " + line for line in lines])
