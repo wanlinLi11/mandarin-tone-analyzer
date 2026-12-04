@@ -1,5 +1,6 @@
 import argparse
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -119,6 +120,7 @@ if __name__ == "__main__":
     parser.add_argument("native_align", help="alignment CSV of the native reference")
     parser.add_argument("learner_align", help="alignment CSV of the learner recording")
     parser.add_argument("--hubert", help="optional HuBERT embeddings CSV (embeddings.py)")
+    parser.add_argument("--save-model", help="optional path to save the trained model (.joblib)")
     args = parser.parse_args()
 
     native = add_zscore(pd.read_csv(args.native_f0))
@@ -176,6 +178,9 @@ if __name__ == "__main__":
     print(f"Combined AUC (5-fold, grouped by word): {roc_auc_score(y, prob):.2f}")
 
     model.fit(X, y)
+    if args.save_model:
+        joblib.dump({"model": model, "features": list(X.columns)}, args.save_model)
+        print(f"Model saved to {args.save_model}")
     names = model[:-1].get_feature_names_out(X.columns)
     coefs = model[-1].coef_[0]
     print(pd.Series(coefs, index=names).round(2).sort_values())

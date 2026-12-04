@@ -14,5 +14,8 @@ data/
 *.wav
 *.TextGrid
 
+# Trained models (built from private data)
+models/
+
 /figures/
 .DS_Store
