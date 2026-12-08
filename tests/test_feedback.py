@@ -41,3 +41,20 @@ def test_feedback_for_word_summary():
     report = feedback_for_word([good, off], "lā mà")
     assert report.startswith("👍 lā mà:")
     assert "1 of 2" in report
+
+
+def test_feedback_for_sound_shows_only_biggest_tip():
+    row = {
+        "position": 1,
+        "usable": True,
+        "tone": "T4",
+        "start": 0.5,
+        "dur_z": -3.0,
+        "timing_z": 1.5,
+    }
+
+    message = feedback_for_sound(row)
+    dur_trip = sentence_for("dur_z", -3.0)
+    timing_trip = sentence_for("timing_z", 1.5, tone="T4")
+    assert dur_trip in message
+    assert timing_trip not in message

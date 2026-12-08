@@ -85,9 +85,8 @@ PRAISE_TEXT = [
 def feedback_for_sound(row, n_syllables=2):
     """Return a teacher-style message for one sound (one row of the scored table).
 
-    onLY
-
-
+    Only the most important tip is shown: the measure feature from the
+    native reference (largest |z|).
     """
     if n_syllables == 1:
         where = "This word"
@@ -96,15 +95,17 @@ def feedback_for_sound(row, n_syllables=2):
     if not row.get("usable", True):
         return f"🎧 {where}: I couldn't hear this one clearly. Could you record it once more?"
 
-    tips = [
-        sentence_for("dur_z", row.get("dur_z")),
-        sentence_for("timing_z", row.get("timing_z"), tone=row.get("tone")),
+    candidates = [
+        (row.get("dur_z"), sentence_for("dur_z", row.get("dur_z"))),
+        (row.get("timing_z"), sentence_for("timing_z", row.get("timing_z"), tone=row.get("tone"))),
     ]
-    tips = [t for t in tips if t is not None]
+
+    tips = [(abs(z), text) for z, text in candidates if text is not None]
     if not tips:
         praise = PRAISE_TEXT[int(row.get("start", 0) * 1000) % len(PRAISE_TEXT)]
         return f"✅ {where}: {praise}"
-    return f"🎯 {where}: " + " ".join(tips)
+    _, best_tip = max(tips)
+    return f"🎯 {where}: {best_tip}"
 
 
 def feedback_for_word(rows, pinyin):
