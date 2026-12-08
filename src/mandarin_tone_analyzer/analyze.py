@@ -1,5 +1,9 @@
 """Turn a learner's measurements into a teacher-style report"""
 
+import argparse
+
+import pandas as pd
+
 from mandarin_tone_analyzer.feedback import feedback_for_word
 from mandarin_tone_analyzer.scoring import add_zscore, score_duration, score_timing
 
@@ -25,3 +29,26 @@ def build_report(learner, native, learner_align, native_align, stimuli):
         rows = [row for _, row in word.iterrows()]
         reports.append(feedback_for_word(rows, word["pinyin"].iloc[0]))
     return "\n\n".join(reports)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Make a feedback report for a learner recording.")
+    parser.add_argument("learner_f0", help="learner F0 csv (from pitch.py)")
+    parser.add_argument("native_f0", help="native F0 csv")
+    parser.add_argument("learner_align", help="learner alignment csv")
+    parser.add_argument("native_align", help="native alignment csv")
+    parser.add_argument("stimuli", help="stimuli csv in recording order")
+    args = parser.parse_args()
+
+    report = build_report(
+        pd.read_csv(args.learner_f0),
+        pd.read_csv(args.native_f0),
+        pd.read_csv(args.learner_align),
+        pd.read_csv(args.native_align),
+        pd.read_csv(args.stimuli),
+    )
+    print(report)
+
+
+if __name__ == "__main__":
+    main()
