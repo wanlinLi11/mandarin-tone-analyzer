@@ -118,5 +118,6 @@ def feedback_for_word(rows, pinyin):
     elif n_perfect == 0:
         header = f"💪 {pinyin}: Good effort! Let's polish this word together."
     else:
-        header = f"👍 {pinyin}: Nice work, {n_perfect} of {n} sounds are already spot on!"
+        verb = "is" if n_perfect == 1 else "are"
+        header = f"👍 {pinyin}: Nice work, {n_perfect} of {n} sounds {verb} already spot on!"
     return "\n".join([header] + ["  " + line for line in lines])
