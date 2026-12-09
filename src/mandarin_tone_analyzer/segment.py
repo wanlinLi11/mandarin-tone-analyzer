@@ -28,7 +28,7 @@ def auto_segment(wav_path, stimuli, out_path, silence_db=-25, min_silence=0.3, m
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Auto-segment a la-ma recording.")
     parser.add_argument("wav", help="input audio, e.g. data/raw/EMMA_errors_nonlex.wav")
-    parser.add_argument("stimuli", help="stimuli CSV, e.g. config/stumuli_errors.csv")
+    parser.add_argument("stimuli", help="stimuli CSV, e.g. config/stimuli_errors.csv")
     parser.add_argument("out", help="output TextGrid path")
     args = parser.parse_args()
 

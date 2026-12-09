@@ -93,6 +93,22 @@ def to_semitones(df):
     return pd.concat([df, st], axis=1)
 
 
+def run_pitch(textgrid, wav):
+    """TextGrid + wav -> cleaned F0 table in semitones (two-pass speaker range)."""
+    syl = read_syllables(textgrid)
+
+    # pass 1: wide range, only to learn the speaker's range (Hirst 2011)
+    df1 = extract_f0(wav, syl)
+    q1, q3 = df1.filter(like="f0_").stack().quantile([0.25, 0.75])
+    floor, ceiling = 0.75 * q1, 1.5 * q3
+
+    # pass 2: speaker-specific range
+    df = extract_f0(wav, syl, floor=floor, ceiling=ceiling)
+    df = clean_f0(df)
+    df = to_semitones(df)
+    return df
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Extract F0 per syllable.")
     parser.add_argument("textgrid", help="checked TextGrid")
@@ -100,38 +116,13 @@ if __name__ == "__main__":
     parser.add_argument("out", help="output CSV")
     args = parser.parse_args()
 
-    syl = read_syllables(args.textgrid)
-    wav = args.wav
+    df = run_pitch(args.textgrid, args.wav)
 
-    # pass 1: wide range, only to learn the speaker's range
-    df1 = extract_f0(wav, syl)
-    q1, q3 = df1.filter(like="f0_").stack().quantile([0.25, 0.75])
-    floor, ceiling = 0.75 * q1, 1.5 * q3
-    print(f"Speaker range (pass 2): {floor:.0f} - {ceiling:.0f} Hz")
-
-    # pass 2: speaker-specific range
-    df = extract_f0(wav, syl, floor=floor, ceiling=ceiling)
-
-    print(df.head())
-    print("Missing F0 values:", df.filter(like="f0_").isna().sum().sum())
-
-    missing = df.filter(like="f0_").isna()
-    print("\nMissing by tones.")
-    print(missing.sum(axis=1).groupby(df["tone"]).sum())
-    print("\nMissing by points: ")
-    print(missing.sum())
-
-    df = clean_f0(df)
-    print("\nUsable syllables: ", df["usable"].sum(), "of", len(df))
+    print("Usable syllables: ", df["usable"].sum(), "of", len(df))
     print(df.groupby("tone")["usable"].mean().round(2))
-
     print("\nJumps removed by tone: ")
     print(df.groupby("tone")["n_jumps"].sum())
-
-    df = to_semitones(df)
     print(f"\nSpeaker reference: {df['ref_hz'].iloc[0]:.1f} Hz")
-    st_cols = [c for c in df.columns if c.startswith("st_")]
-    print(df[df["usable"]].groupby("tone")[st_cols].mean().round(1))
 
     df.to_csv(args.out, index=False)
     print("Saved F0 values to CSV file.")
