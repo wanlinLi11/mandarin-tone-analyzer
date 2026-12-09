@@ -148,6 +148,26 @@ def plot_alignment(tp, out="figures/alignment_EMMA_native_nonlex.png"):
     fig.savefig(out, dpi=150)
 
 
+def run_alignment(wav, f0_df):
+    """wav + f0 table from run_pitch() -> turning-point table per syllable."""
+    # speaker range from this recording (ProsodyPro 5.8.0: 0.58 - 1.85 * median)
+    ref_hz = f0_df["ref_hz"].iloc[0]
+    floor, ceiling = 0.58 * ref_hz, 1.85 * ref_hz
+
+    sound = parselmouth.Sound(wav)
+    pitch = sound.to_pitch_ac(
+        time_step=STEP, pitch_floor=floor, pitch_ceiling=ceiling, voicing_threshold=0.3
+    )
+
+    di = f0_df[f0_df["tone_code"].str.contains("+", regex=False)].reset_index(drop=True)
+    rows = []
+    for k in range(0, len(di), 2):
+        s1, s2 = di.iloc[k], di.iloc[k + 1]
+        assert s1["position"] == 1 and s2["position"] == 2, f"pairing error at row {k}"
+        rows += measure_word(pitch, s1, s2)
+    return pd.DataFrame(rows)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Measure F0 turning points per word.")
     parser.add_argument("wav", help="input audio")
@@ -156,28 +176,9 @@ if __name__ == "__main__":
     parser.add_argument("--figure", help="optional path for the alignment plot")
     args = parser.parse_args()
 
-    df = pd.read_csv(args.f0_csv)
-
-    # speaker range from this recording (same Hirt rule as pitch.py)
-    ref_hz = df["ref_hz"].iloc[0]  # this speaker's median F0 (from pitch.py)
-    floor, ceiling = 0.58 * ref_hz, 1.85 * ref_hz  # Prosodypro 5.8.0. range
-    print(f"Speaker range: {floor:.0f} - {ceiling:.0f} Hz")
-
-    sound = parselmouth.Sound(args.wav)
-    pitch = sound.to_pitch_ac(
-        time_step=STEP, pitch_floor=floor, pitch_ceiling=ceiling, voicing_threshold=0.3
-    )
-
-    di = df[df["tone_code"].str.contains("+", regex=False)].reset_index(drop=True)
-    rows = []
-    for k in range(0, len(di), 2):
-        s1, s2 = di.iloc[k], di.iloc[k + 1]
-        assert s1["position"] == 1 and s2["position"] == 2, f"pairing error at row{k}"
-        rows += measure_word(pitch, s1, s2)
-
-    tp = pd.DataFrame(rows)
-
+    tp = run_alignment(args.wav, pd.read_csv(args.f0_csv))
     tp.to_csv(args.out, index=False)
+
     summary = (
         tp.groupby(["tone_code", "position", "type"])
         .agg(
