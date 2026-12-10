@@ -165,6 +165,32 @@ def predict_error_prob(bundle, scored):
     return bundle["model"].predict_proba(X)[:, 1]
 
 
+def add_t2_rise(f0, align):
+    """
+    Rise from the T2 valley to the highest f0 after it, in semitones (own choice).
+
+    Search window: the rest of the T2 syllable after the valley, plus points 2-5
+    of the next syllable in the same word, because the T2 peak is often delayed
+    into the next syllable (Xu, 2001, F0 peak delay). Point 1 of the next syllable is
+    skipped because of onset jumps.
+    """
+    f0 = f0.reset_index(drop=True).copy()
+    f0["t2_rise_st"] = np.nan
+    valleys = align[(align["tone"] == "T2") & (align["type"] == "valley")]
+    for _, v in valleys.iterrows():
+        i = (f0["start"] - v["start"]).abs().idxmin()
+        row = f0.loc[i]
+        first = int(v["loc_ratio"] * 10) + 1
+        after = [row[f"f0_{k}"] for k in range(first, 11)]
+        if row["position"] == 1 and i + 1 < len(f0) and f0.loc[i + 1, "position"] == 2:
+            after += [f0.loc[i + 1, f"f0_{k}"] for k in range(2, 6)]
+        after = np.array(after, dtype=float)
+        if np.isnan(after).all():
+            continue
+        f0.loc[i, "t2_rise_st"] = 12 * np.log2(np.nanmax(after) / v["f0"])
+    return f0
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Score learner syllables against a native reference"
