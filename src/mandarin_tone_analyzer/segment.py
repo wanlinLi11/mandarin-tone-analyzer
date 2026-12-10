@@ -14,9 +14,12 @@ def insert_boundary(tg, tier, t):
         pass  # boundary already there, nothing to do
 
 
-def add_syllable_tier(snd, tg, tokens, stimuli, lo=0.3, hi=0.7, band=(1000, 5000)):
-    """Tier 2: split two-syllable tokens at the high-band intensity dip of the nasal
-    (own choice)."""
+def add_syllable_tier(snd, tg, tokens, stimuli, lo=0.3, hi=0.7, band=(1000, 5000), offset=0.038):
+    """Tier 2: split two-syllable tokens at the high-band intensity dip of the nasal (own choice).
+
+    offset: move the split earlier by this many seconds, because the dip lies in the middle of the
+    "m", while the hand boundary is at its start (calibrated on native set).
+    """
     call(tg, "Insert interval tier", 2, "syllable")
     high = call(snd, "Filter (pass Hann band)", band[0], band[1], 100)
     intensity = high.to_intensity()
@@ -34,7 +37,7 @@ def add_syllable_tier(snd, tg, tokens, stimuli, lo=0.3, hi=0.7, band=(1000, 5000
             dur = end - start
             window = (times > start + lo * dur) & (times < start + hi * dur)
             if window.any():
-                split = times[window][values[window].argmin()]
+                split = times[window][values[window].argmin()] - offset
             else:
                 print(f"WARNING: no intensity frames at {start:.2f} s, using midpoint")
                 split = (start + end) / 2
