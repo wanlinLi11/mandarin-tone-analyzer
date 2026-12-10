@@ -45,6 +45,15 @@ def score_shape(learner, ref):
     return out
 
 
+def add_shape_z(learner, native_scored):
+    """Shape distance as z: compared with native tokens' own distances
+    (pooled, own choice.)"""
+    nat = native_scored[native_scored["usable"]]
+    out = learner.copy()
+    out["shape_z"] = (out["shape_rmse"] - nat["shape_rmse"].mean()) / nat["shape_rmse"].std()
+    return out
+
+
 def score_duration(learner, native):
     # duration relative to the speaker's own average (speaking-rate normalisation)
     # compared with native for the same tone_code + position.

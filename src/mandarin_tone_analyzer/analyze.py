@@ -9,7 +9,14 @@ import pandas as pd
 from mandarin_tone_analyzer.alignment import run_alignment
 from mandarin_tone_analyzer.feedback import feedback_for_word
 from mandarin_tone_analyzer.pitch import run_pitch
-from mandarin_tone_analyzer.scoring import add_zscore, score_duration, score_timing
+from mandarin_tone_analyzer.scoring import (
+    add_shape_z,
+    add_zscore,
+    build_reference,
+    score_duration,
+    score_shape,
+    score_timing,
+)
 from mandarin_tone_analyzer.segment import auto_segment
 from mandarin_tone_analyzer.stimuli import load_stimuli
 
@@ -27,8 +34,12 @@ def add_word_info(df, stimuli):
 
 def build_report(learner, native, learner_align, native_align, stimuli):
     """Score a learner against the native reference and return the full report"""
+    native_z = add_zscore(native)
+    ref = build_reference(native_z)
     df = add_word_info(add_zscore(learner), stimuli)
-    df = score_duration(df, add_zscore(native))
+    df = score_shape(df, ref)
+    df = add_shape_z(df, score_shape(native_z, ref))
+    df = score_duration(df, native_z)
     df = score_timing(df, learner_align, native_align)
     reports = []
     for _, word in df.groupby("word_id"):

@@ -2,6 +2,8 @@
 
 import math
 
+import pandas as pd
+
 # Own choice: |z| < 1 is within normal native variation, 1-2 is a mild
 # deviation, > 2 is a clear deviation (common rule of thumb for z-scores).
 MILD = 1.0
@@ -81,12 +83,29 @@ PRAISE_TEXT = [
     "Spot on! Your voice moves just the right way here.",
 ]
 
+SHAPE_TIP = {
+    "T1": "Keep your voice high and leve, like holding one long note.",
+    "T2": "Let your voice rise clearly, like asking 'what?'.",
+    "T3": "Let your voice go down low and stay there.",
+    "T4": "Start high and let your voice drop firmly, like saying 'no!'.",
+    "T5": "Say it short and light, without stress.",
+}
+
+
+def shape_sentence(z, tone):
+    """Tip when the pitch movement is far from native
+    (only too-far counts)."""
+    if z is None or pd.isna(z) or z <= MILD:
+        return None
+    lead = "Almost there!" if z <= CLEAR else "Let's practise this one:"
+    return f"{lead} The pitch movement isn't quite right yet. {SHAPE_TIP.get(tone, '')}".strip()
+
 
 def feedback_for_sound(row, n_syllables=2):
     """Return a teacher-style message for one sound (one row of the scored table).
 
-    Only the most important tip is shown: the measure feature from the
-    native reference (largest |z|).
+    Pitch shape comes first, because it decides which tone is heard (intelligibility).
+    Otherwise only the most important tip is shown (largest |z|).
     """
     if n_syllables == 1:
         where = "This word"
@@ -94,6 +113,10 @@ def feedback_for_sound(row, n_syllables=2):
         where = POSITION_NAME.get(row["position"], "This sound").capitalize()
     if not row.get("usable", True):
         return f"🎧 {where}: I couldn't hear this one clearly. Could you record it once more?"
+
+    shape_tip = shape_sentence(row.get("shape_z"), row.get("tone"))
+    if shape_tip is not None:
+        return f"🎯 {where}: {shape_tip}"
 
     candidates = [
         (row.get("dur_z"), sentence_for("dur_z", row.get("dur_z"))),
