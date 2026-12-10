@@ -9,7 +9,10 @@ def load_stimuli(path):
     df["tone1"] = tones[0]
     df["tone2"] = tones[1]
     df["n_syllables"] = df["tone2"].notna().map({True: 2, False: 1})
-    assert len(df) == 112, f"Expected 112 rows, got {len(df)}"
+    if df.empty:
+        raise ValueError(f"No stimuli found in {path}")
+    if df["tone_code"].isna().any():
+        raise ValueError(f"Missing tone_code in {path}")
     return df
 
 

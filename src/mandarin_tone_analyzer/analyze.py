@@ -1,11 +1,17 @@
 """Turn a learner's measurements into a teacher-style report"""
 
 import argparse
+import tempfile
+from pathlib import Path
 
 import pandas as pd
 
+from mandarin_tone_analyzer.alignment import run_alignment
 from mandarin_tone_analyzer.feedback import feedback_for_word
+from mandarin_tone_analyzer.pitch import run_pitch
 from mandarin_tone_analyzer.scoring import add_zscore, score_duration, score_timing
+from mandarin_tone_analyzer.segment import auto_segment
+from mandarin_tone_analyzer.stimuli import load_stimuli
 
 
 def add_word_info(df, stimuli):
@@ -31,21 +37,47 @@ def build_report(learner, native, learner_align, native_align, stimuli):
     return "\n\n".join(reports)
 
 
+def analyze_wav(wav, stimuli_csv, native_f0, native_align, textgrid=None, checked=False):
+    """Learner wav -> feedback report.
+
+    checked=False: make a draft TextGrid automatically (syllable splits are a rough draft).
+    checked=True: use the hand-checked TextGrid given in `textgrid` as it is.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        tg = textgrid or str(Path(tmp) / "auto.TextGrid")
+        if not checked:
+            auto_segment(wav, load_stimuli(stimuli_csv), tg, strict=True)
+        learner_f0 = run_pitch(tg, wav)
+        learner_align = run_alignment(wav, learner_f0)
+
+    return build_report(
+        learner_f0,
+        native_f0,
+        learner_align,
+        native_align,
+        pd.read_csv(stimuli_csv),
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Make a feedback report for a learner recording.")
-    parser.add_argument("learner_f0", help="learner F0 csv (from pitch.py)")
-    parser.add_argument("native_f0", help="native F0 csv")
-    parser.add_argument("learner_align", help="learner alignment csv")
-    parser.add_argument("native_align", help="native alignment csv")
+    parser.add_argument("wav", help="learner recording, e.g. data/raw/EMMA_errors_nonlex.wav")
     parser.add_argument("stimuli", help="stimuli csv in recording order")
+    parser.add_argument("native_f0", help="native F0 csv (from pitch.py)")
+    parser.add_argument("native_align", help="native alignment csv (from alignment.py)")
+    parser.add_argument("--textgrid", help="optional path to keep the automatic TextGrid")
+    parser.add_argument(
+        "--checked", action="store_true", help="use --textgrid as a hand-checked TextGrid"
+    )
     args = parser.parse_args()
 
-    report = build_report(
-        pd.read_csv(args.learner_f0),
+    report = analyze_wav(
+        args.wav,
+        args.stimuli,
         pd.read_csv(args.native_f0),
-        pd.read_csv(args.learner_align),
         pd.read_csv(args.native_align),
-        pd.read_csv(args.stimuli),
+        textgrid=args.textgrid,
+        checked=args.checked,
     )
     print(report)
 
