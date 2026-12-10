@@ -13,12 +13,24 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
-def add_zscore(df):
-    # speaker normalisation (Rose 1987): z = (st - speaker mean) / speaker sd
+def add_zscore(df, baseline=None):
+    """Speaker normalisation (Rose 1987): z = (st - speaker mean) / speaker sd.
+
+    baseline: f0 table of a longer recording of the same speaker.
+    If given, semitones, mean and sd come from it, so a single word is scaled by
+    the speaker's whole range, not by itself (own choice).
+    """
     st_cols = [c for c in df.columns if c.startswith("st_")]
-    values = df.loc[df["usable"], st_cols].stack()
-    mean, sd = values.mean(), values.std()
     df = df.copy()
+    if baseline is not None:
+        ref_hz = baseline["ref_hz"].iloc[0]
+        for c in st_cols:
+            df[c] = 12 * np.log2(df[c.replace("st_", "f0_")] / ref_hz)
+        source = baseline
+    else:
+        source = df
+    values = source.loc[source["usable"], st_cols].stack()
+    mean, sd = values.mean(), values.std()
     for c in st_cols:
         df[c.replace("st_", "z_")] = (df[c] - mean) / sd
     return df

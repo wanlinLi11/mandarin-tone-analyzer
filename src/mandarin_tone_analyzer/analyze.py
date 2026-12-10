@@ -32,7 +32,7 @@ def add_word_info(df, stimuli):
     return df
 
 
-def build_report(learner, native, learner_align, native_align, stimuli):
+def build_report(learner, native, learner_align, native_align, stimuli, baseline=None):
     """Score a learner against the native reference and return the full report"""
     native_z = add_zscore(native)
     ref = build_reference(native_z)
@@ -41,6 +41,7 @@ def build_report(learner, native, learner_align, native_align, stimuli):
     df = add_shape_z(df, score_shape(native_z, ref))
     df = score_duration(df, native_z)
     df = score_timing(df, learner_align, native_align)
+    df = add_word_info(add_zscore(learner, baseline), stimuli)
     reports = []
     for _, word in df.groupby("word_id"):
         rows = [row for _, row in word.iterrows()]
@@ -48,10 +49,13 @@ def build_report(learner, native, learner_align, native_align, stimuli):
     return "\n\n".join(reports)
 
 
-def analyze_wav(wav, stimuli_csv, native_f0, native_align, textgrid=None, checked=False):
+def analyze_wav(
+    wav, stimuli_csv, native_f0, native_align, textgrid=None, checked=False, baseline=None
+):
     """Learner wav -> feedback report.
 
-    checked=False: make a draft TextGrid automatically (syllable splits are a rough draft).
+    checked=False: make a draft TextGrid automatically
+    (syllable splits are a rough draft).
     checked=True: use the hand-checked TextGrid given in `textgrid` as it is.
     """
     with tempfile.TemporaryDirectory() as tmp:
@@ -67,6 +71,7 @@ def analyze_wav(wav, stimuli_csv, native_f0, native_align, textgrid=None, checke
         learner_align,
         native_align,
         pd.read_csv(stimuli_csv),
+        baseline=baseline,
     )
 
 
@@ -80,6 +85,7 @@ def main():
     parser.add_argument(
         "--checked", action="store_true", help="use --textgrid as a hand-checked TextGrid"
     )
+    parser.add_argument("--baseline", help="f0 CSV of a longer recording of the same speaker")
     args = parser.parse_args()
 
     report = analyze_wav(
@@ -89,6 +95,7 @@ def main():
         pd.read_csv(args.native_align),
         textgrid=args.textgrid,
         checked=args.checked,
+        baseline=pd.read_csv(args.baseline) if args.baseline else None,
     )
     print(report)
 
