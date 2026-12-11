@@ -36,12 +36,11 @@ def build_report(learner, native, learner_align, native_align, stimuli, baseline
     """Score a learner against the native reference and return the full report"""
     native_z = add_zscore(native)
     ref = build_reference(native_z)
-    df = add_word_info(add_zscore(learner), stimuli)
+    df = add_word_info(add_zscore(learner, baseline), stimuli)
     df = score_shape(df, ref)
     df = add_shape_z(df, score_shape(native_z, ref))
     df = score_duration(df, native_z)
     df = score_timing(df, learner_align, native_align)
-    df = add_word_info(add_zscore(learner, baseline), stimuli)
     reports = []
     for _, word in df.groupby("word_id"):
         rows = [row for _, row in word.iterrows()]
