@@ -36,7 +36,7 @@ def add_word_info(df, stimuli):
     return df
 
 
-def build_report(learner, native, learner_align, native_align, stimuli, baseline=None):
+def score_table(learner, native, learner_align, native_align, stimuli, baseline=None):
     """Score a learner against the native reference and return the full report"""
     native_z = add_zscore(native)
     ref = build_reference(native_z)
@@ -49,7 +49,12 @@ def build_report(learner, native, learner_align, native_align, stimuli, baseline
     df = add_t2_rise_ref(df, add_t2_rise(native_z, native_align))
     df = add_t4_fall(df, learner_align)
     df = add_t4_fall_ref(df, add_t4_fall(native_z, native_align))
+    return df
 
+
+def build_report(learner, native, learner_align, native_align, stimuli, baseline=None):
+    """Turn the scored table inot the teacher-style text report."""
+    df = score_table(learner, native, learner_align, native_align, stimuli, baseline)
     reports = []
     for _, word in df.groupby("word_id"):
         rows = [row for _, row in word.iterrows()]
