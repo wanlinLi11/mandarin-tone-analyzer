@@ -11,6 +11,10 @@ from mandarin_tone_analyzer.feedback import feedback_for_word
 from mandarin_tone_analyzer.pitch import run_pitch
 from mandarin_tone_analyzer.scoring import (
     add_shape_z,
+    add_t2_rise,
+    add_t2_rise_ref,
+    add_t4_fall,
+    add_t4_fall_ref,
     add_zscore,
     build_reference,
     score_duration,
@@ -41,6 +45,11 @@ def build_report(learner, native, learner_align, native_align, stimuli, baseline
     df = add_shape_z(df, score_shape(native_z, ref))
     df = score_duration(df, native_z)
     df = score_timing(df, learner_align, native_align)
+    df = add_t2_rise(df, learner_align)
+    df = add_t2_rise_ref(df, add_t2_rise(native_z, native_align))
+    df = add_t4_fall(df, learner_align)
+    df = add_t4_fall_ref(df, add_t4_fall(native_z, native_align))
+
     reports = []
     for _, word in df.groupby("word_id"):
         rows = [row for _, row in word.iterrows()]

@@ -191,6 +191,55 @@ def add_t2_rise(f0, align):
     return f0
 
 
+def add_t2_rise_ref(df, native_rise):
+    """
+    Add the native mean T2 rise for the same tone combination
+    and position (own choice).
+    """
+    ref = (
+        native_rise.groupby(["tone_code", "position"])["t2_rise_st"]
+        .mean()
+        .rename("t2_rise_native")
+        .reset_index()
+    )
+
+    return df.merge(ref, on=["tone_code", "position"], how="left")
+
+
+def add_t4_fall(f0, align):
+    """
+    Fall from the T4 peak to the lowest f0 after it in the same syllable,
+    in semitones (own choice, mirroring add_t2_rise).
+    Negative = falling.
+    """
+    f0 = f0.reset_index(drop=True).copy()
+    f0["t4_fall_st"] = np.nan
+    peaks = align[(align["tone"] == "T4") & (align["type"] == "peak")]
+    for _, p in peaks.iterrows():
+        i = (f0["start"] - p["start"]).abs().idxmin()
+        row = f0.loc[i]
+        first = int(p["loc_ratio"] * 10) + 1
+        after = np.array([row[f"f0_{k}"] for k in range(first, 11)], dtype=float)
+        if np.isnan(after).all():
+            continue
+        f0.loc[i, "t4_fall_st"] = 12 * np.log2(np.nanmin(after) / p["f0"])
+    return f0
+
+
+def add_t4_fall_ref(df, native_fall):
+    """
+    Add the native mean T4 fall for the same tone combination and position
+    (own choice).
+    """
+    ref = (
+        native_fall.groupby(["tone_code", "position"])["t4_fall_st"]
+        .mean()
+        .rename("t4_fall_native")
+        .reset_index()
+    )
+    return df.merge(ref, on=["tone_code", "position"], how="left")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Score learner syllables against a native reference"

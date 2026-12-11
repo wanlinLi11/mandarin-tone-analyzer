@@ -101,6 +101,40 @@ def shape_sentence(z, tone):
     return f"{lead} The pitch movement isn't quite right yet. {SHAPE_TIP.get(tone, '')}".strip()
 
 
+MOVEMENT_PROBLEM = {
+    "T2": "Your voice doesn't rise enough yet, so it may sound like tone 1.",
+    "T4": "Your voice doesn't fall enough yet, so it may sound like tone 1.",
+}
+
+
+def movement_sentence(row):
+    """
+    Tone tip based on the size of the rise (T2) or fall (T4), compared with
+    native speech for the same tone combination (own choice, intelligibility-based).
+
+    Strong tip below 1 st, mild tip below half the native size, no tip otherwise
+    (a bigger movement than native is fine). Other tones, or T2/T4 without a measure,
+    fall back to the RMSE shape tip.
+    """
+    tone = row.get("tone")
+    if tone == "T2":
+        size, native = row.get("t2_rise_st", float("nan")), row.get("t2_rise_native", float("nan"))
+    elif tone == "T4":
+        size = -row.get("t4_fall_st", float("nan"))  # minus: a fall becomes a positive size
+        native = -row.get("t4_fall_native", float("nan"))
+    else:
+        return shape_sentence(row.get("shape_z"), tone)
+    if pd.isna(size) or pd.isna(native):
+        return shape_sentence(row.get("shape_z"), tone)
+    if size < 1:
+        lead = "Let's practise this one:"
+    elif size < native / 2:
+        lead = "Almost there!"
+    else:
+        return None
+    return f"{lead} {MOVEMENT_PROBLEM[tone]} {SHAPE_TIP.get(tone, '')}".strip()
+
+
 def feedback_for_sound(row, n_syllables=2):
     """Return a teacher-style message for one sound (one row of the scored table).
 
@@ -114,7 +148,7 @@ def feedback_for_sound(row, n_syllables=2):
     if not row.get("usable", True):
         return f"🎧 {where}: I couldn't hear this one clearly. Could you record it once more?"
 
-    shape_tip = shape_sentence(row.get("shape_z"), row.get("tone"))
+    shape_tip = movement_sentence(row)
     if shape_tip is not None:
         return f"🎯 {where}: {shape_tip}"
 
