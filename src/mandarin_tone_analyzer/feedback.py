@@ -60,19 +60,24 @@ LEVEL_LABEL = {
 
 
 def sentence_for(measure, z, tone=None):
-    """Return learner-friendly feedback for one measure, or None if nothing to say."""
+    """Return learner-friendly feedback for one measure, or None if nothing to say.
+
+    Length tips only for the T5, and only when it is too long, always at the mild level:
+    duration alone barely identifies the other tones (Kuo et al., 2008; own AUC 0.53),
+    so it would mostly give false alarms (own choice).
+    """
     level = describe_z(z)
     if level is None or level == "ok":
         return None
     if measure == "dur_z":
-        text = DURATION_TEXT["long" if z > 0 else "short"]
-    elif measure == "timing_z":
+        if tone != "T5" or z <= 0:
+            return None
+        return LEVEL_LABEL["mild"] + DURATION_TEXT["long"]
+    if measure == "timing_z":
         if tone not in TIMING_TEXT:
             return None
-        text = TIMING_TEXT[tone]["late" if z > 0 else "early"]
-    else:
-        raise ValueError(f"Unknown measure: {measure}")
-    return LEVEL_LABEL[level] + text
+        return LEVEL_LABEL[level] + TIMING_TEXT[tone]["late" if z > 0 else "early"]
+    raise ValueError(f"Unknown measure: {measure}")
 
 
 POSITION_NAME = {1: "first sound", 2: "second sound"}
@@ -153,7 +158,7 @@ def feedback_for_sound(row, n_syllables=2):
         return f"🎯 {where}: {shape_tip}"
 
     candidates = [
-        (row.get("dur_z"), sentence_for("dur_z", row.get("dur_z"))),
+        (row.get("dur_z"), sentence_for("dur_z", row.get("dur_z"), tone=row.get("tone"))),
         (row.get("timing_z"), sentence_for("timing_z", row.get("timing_z"), tone=row.get("tone"))),
     ]
 

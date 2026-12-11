@@ -20,12 +20,17 @@ def test_describe_z_missing():
 
 
 def test_sentence_for_direction_and_strength():
-    assert sentence_for("dur_z", 1.5).startswith("Almost there! You're holding")
-    assert sentence_for("timing_z", -2.4, tone="T4").startswith(
+    # length tips only for a too-long T5, always mild
+    assert sentence_for("dur_z", 1.5, tone="T5").startswith("Almost there! You're holding")
+    assert sentence_for("dur_z", 2.5, tone="T5").startswith("Almost there!")
+    assert sentence_for("timing_z", 1.5, tone="T1") is None
+    assert sentence_for("timing_z", -2.5, tone="T5") is None
+    assert sentence_for("dur_z", 0.3, tone="T5") is None
+    # timing tips unchanged
+    assert sentence_for("timing_z", 2.4, tone="T4").startswith(
         "Let's practise this one: Your voice drops"
     )
     assert sentence_for("timing_z", -2.4, tone="T1") is None
-    assert sentence_for("dur_z", 0.3) is None
 
 
 def test_feedback_for_sound_praise_and_tip():
@@ -43,7 +48,7 @@ def test_feedback_for_word_summary():
     assert "1 of 2" in report
 
 
-def test_feedback_for_sound_shows_only_biggest_tip():
+def test_feedback_for_sound_ignores_length_for_full_tones():
     row = {
         "position": 1,
         "usable": True,
@@ -54,7 +59,6 @@ def test_feedback_for_sound_shows_only_biggest_tip():
     }
 
     message = feedback_for_sound(row)
-    dur_trip = sentence_for("dur_z", -3.0)
-    timing_trip = sentence_for("timing_z", 1.5, tone="T4")
-    assert dur_trip in message
-    assert timing_trip not in message
+    timing_tip = sentence_for("timing_z", 1.5, tone="T4")
+    assert timing_tip in message
+    assert "holding" not in message and "short" not in message
