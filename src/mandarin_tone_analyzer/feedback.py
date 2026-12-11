@@ -118,10 +118,13 @@ def movement_sentence(row):
     native speech for the same tone combination (own choice, intelligibility-based).
 
     Strong tip below 1 st, mild tip below half the native size, no tip otherwise
-    (a bigger movement than native is fine). Other tones, or T2/T4 without a measure,
+    (a bigger movement than native is fine). T5 gets no pitch tip: its pitch mostly follows
+    the previous tone (Chen & Xu 2006). Other tones, or T2/T4 without a measure,
     fall back to the RMSE shape tip.
     """
     tone = row.get("tone")
+    if tone == "T5":
+        return None
     if tone == "T2":
         size, native = row.get("t2_rise_st", float("nan")), row.get("t2_rise_native", float("nan"))
     elif tone == "T4":

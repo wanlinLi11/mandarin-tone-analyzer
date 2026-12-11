@@ -57,3 +57,8 @@ def test_t4_small_fall_gets_mild_tip():
 def test_missing_measure_falls_back_to_shape():
     row = pd.Series({"tone": "T2", "t2_rise_st": np.nan, "t2_rise_native": 7.7, "shape_z": 0.0})
     assert movement_sentence(row) is None  # shape_z 0 = no shape tip
+
+
+def test_t5_gets_no_pitch_tip():
+    row = pd.Series({"tone": "T5", "shape_z": 5.0})  # even a very odd curve
+    assert movement_sentence(row) is None
