@@ -224,6 +224,50 @@ def add_t2_rise_ref(df, native_rise):
     return df.merge(ref, on=["tone_code", "position"], how="left")
 
 
+
+def add_t2_low(f0, align):
+    """
+    How low the T2 valley goes (t2_low_st, st re ref_hz) and where it is in 
+    the syllable (t2_turn = loc_ratio, 0 = start, 1 = end).
+
+    A deeper and later turning point makes a rise sound like T3 (Shen & Lin, 1991;
+    Moore & Jongman, 1997). How we measure it is our own choice. Single-syllable 
+    T2 has no valley in the alignment, so it stays NaN.
+    """
+    f0 = f0.reset_index(drop=True).copy()
+    f0["t2_low_st"] = np.nan
+    f0["t2_turn"] = np.nan
+    valleys = align[(align["tone"] == "T2") & (align["type"] == "valley")]
+    for _, v in valleys.iterrows():
+        i = (f0["start"] - v["start"]).abs().idxmin()
+        f0.loc[i, "t2_low_st"] = 12 * np.log2(v["f0"] / f0.loc[i, "ref_hz"])
+        f0.loc[i, "t2_turn"] = v["loc_ratio"]
+    return f0
+
+
+
+def add_t2_low_ref(df, native_low):
+    """
+    Add native T2 lines per position (own choice): t2_low_line = 25th percentile of 
+    native valley depth (deeper = more T3-like),
+    t2_turn_line = 75th percentile of native turning point (later = more T3-like).
+    Per position, not per combination: about 4 native tokens per combination are too
+    few for a percentile. 
+    """
+    t2 = native_low[native_low["tone"] == "T2"]
+    ref = t2.groupby("position").agg(
+        t2_low_line=("t2_low_st", lambda s: s.quantile(0.25)),
+        t2_turn_line=("t2_turn", lambda s: s.quantile(0.75)),
+    )
+    ref = ref.reset_index()
+    return df.merge(ref, on="position", how="left")
+
+
+
+
+
+
+
 def is_half_t3(f0, i):
     """
     True if row i is a first-syllable T3 before T1, T2, T4, or T5.

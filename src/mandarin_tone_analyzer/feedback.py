@@ -170,6 +170,31 @@ def t1_sentence(row):
 
 
 
+T2_DIP_PROBLEM = (
+    "Your voice dips down too low before it rises, "
+    "so, it may be heard as a different word."
+)
+
+T2_DIP_TIP = "Don't dip down first: go straight up, like aksing 'what?'."
+
+def t2_dip_sentence(row):
+    """
+    Mild tip if the T2 valley is both deeper and later than most native T2 
+    (outside the native middle half, own choice). Depth and turning point 
+    together seperate T2 from T3 (Shen & Lin, 1991; Moore & Jongman, 1997).
+    """
+    low = row.get("t2_low_st", float("nan"))
+    turn = row.get("t2_turn", float("nan"))
+    low_line = row.get("t2_low_line", float("nan"))
+    turn_line = row.get("t2_turn_line", float("nan"))
+    if pd.isna(low) or pd.isna(turn) or pd.isna(low_line) or pd.isna(turn_line):
+        return None
+    if low < low_line and turn > turn_line:
+        return f"Almost there! {T2_DIP_PROBLEM} {T2_DIP_TIP}"
+    return None 
+
+
+
 
 def movement_sentence(row):
     """
@@ -224,6 +249,8 @@ def movement_sentence(row):
         lead = "Let's practise this one:"
     elif size < native / 2:
         lead = "Almost there!"
+    elif tone == "T2":
+        return t2_dip_sentence(row)
     else:
         return None
     if sandhi:

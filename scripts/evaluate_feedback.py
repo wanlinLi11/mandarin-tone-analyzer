@@ -14,6 +14,32 @@ from mandarin_tone_analyzer.alignment import run_alignment
 from mandarin_tone_analyzer.analyze import score_table
 from mandarin_tone_analyzer.feedback import movement_sentence
 from mandarin_tone_analyzer.pitch import run_pitch
+from mandarin_tone_analyzer.scoring import add_t2_low, add_zscore
+
+
+def show_t2_valleys(df, native_f0, native_align):
+    """
+    Print T2 valley depth (st re ref_hz) and turning point (0-1) for native
+    T2, learner T2 said correctly, and learner T2 said as another tone. Check
+    for designing the T2-said-as-T3 rule.
+    """
+    native = add_t2_low(add_zscore(native_f0), native_align)
+    native = native[native["tone"] == "T2"].copy()
+    native["group"] = "native"
+    learner = df[df["tone"] == "T2"].copy()
+    learner["group"] = "learner said" + learner["said"]
+    both = pd.concat([native, learner], ignore_index=True)
+
+    cols = ["t2_low_st", "t2_turn"]
+    print(both.groupby(["group", "position"])[cols].agg(["count", "mean", "min", "max"]).round(2))
+    print()
+    print(native.groupby("position")[cols].describe(percentiles=[0.1, 0.25, 0.75, 0.9]).round(2).T)
+    rows = learner.sort_values("t2_low_st")
+    print(rows[["said", "tone_code", "position", "t2_low_st", "t2_turn"]].round(2).to_string())
+    print()
+
+
+
 
 
 def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
@@ -36,10 +62,12 @@ def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
     )
     df.loc[no_sandhi, "said"] = "T3 no sandhi"
 
+    show_t2_valleys(df, native_f0, native_align)
+   
     df["is_error"] = df["said"] != df["tone"]
     df["flagged"] = df.apply(movement_sentence, axis=1).notna()
     print(df[df["is_error"]].groupby(["tone", "said"])["flagged"].agg(["sum", "count"]))
-
+  
     table = df.groupby(["tone", "is_error"])["flagged"].agg(["sum", "count"])
     table["rate"] = (table["sum"] / table["count"]).round(2)
     return table
