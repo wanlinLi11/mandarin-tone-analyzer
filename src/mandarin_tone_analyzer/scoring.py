@@ -224,14 +224,13 @@ def add_t2_rise_ref(df, native_rise):
     return df.merge(ref, on=["tone_code", "position"], how="left")
 
 
-
 def add_t2_low(f0, align):
     """
-    How low the T2 valley goes (t2_low_st, st re ref_hz) and where it is in 
+    How low the T2 valley goes (t2_low_st, st re ref_hz) and where it is in
     the syllable (t2_turn = loc_ratio, 0 = start, 1 = end).
 
     A deeper and later turning point makes a rise sound like T3 (Shen & Lin, 1991;
-    Moore & Jongman, 1997). How we measure it is our own choice. Single-syllable 
+    Moore & Jongman, 1997). How we measure it is our own choice. Single-syllable
     T2 has no valley in the alignment, so it stays NaN.
     """
     f0 = f0.reset_index(drop=True).copy()
@@ -245,14 +244,13 @@ def add_t2_low(f0, align):
     return f0
 
 
-
 def add_t2_low_ref(df, native_low):
     """
-    Add native T2 lines per position (own choice): t2_low_line = 25th percentile of 
+    Add native T2 lines per position (own choice): t2_low_line = 25th percentile of
     native valley depth (deeper = more T3-like),
     t2_turn_line = 75th percentile of native turning point (later = more T3-like).
     Per position, not per combination: about 4 native tokens per combination are too
-    few for a percentile. 
+    few for a percentile.
     """
     t2 = native_low[native_low["tone"] == "T2"]
     ref = t2.groupby("position").agg(
@@ -261,11 +259,6 @@ def add_t2_low_ref(df, native_low):
     )
     ref = ref.reset_index()
     return df.merge(ref, on="position", how="left")
-
-
-
-
-
 
 
 def is_half_t3(f0, i):
@@ -345,15 +338,15 @@ T1_LATE_POINTS = [f"st_{k}" for k in range(6, 11)]
 
 def add_t1_late(f0):
     """
-    Late height and late slope of T1, in st re ref_hz. 
+    Late height and late slope of T1, in st re ref_hz.
 
-    t1_late_high_st = mean of points 6-10, because the tone target is 
+    t1_late_high_st = mean of points 6-10, because the tone target is
     reached late in the syllable (Xu & Wang, 2001).
     t1_late_slope_st = point 10 minus point 6; negative = falling (own choice).
     Other tones get NaN.
     """
     f0 = f0.reset_index(drop=True).copy()
-    t1= f0["tone"] == "T1"
+    t1 = f0["tone"] == "T1"
     f0["t1_late_high_st"] = np.nan
     f0["t1_late_slope_st"] = np.nan
     f0.loc[t1, "t1_late_high_st"] = f0.loc[t1, T1_LATE_POINTS].mean(axis=1)
@@ -363,24 +356,22 @@ def add_t1_late(f0):
 
 T1_LATE_COLS = ["t1_late_high_st", "t1_late_slope_st"]
 
+
 def add_t1_late_ref(df, native):
     """
-    Add the native mean T1 late height and slope for the same tone combination and 
-    position (own choice). T1 height depends on its neighbours: 
+    Add the native mean T1 late height and slope for the same tone combination and
+    position (own choice). T1 height depends on its neighbours:
     raised before a low tone, lowered after a fall (Xu, 1997).
     """
     ref = native.groupby(["tone_code", "position"])[T1_LATE_COLS].mean()
     ref = ref.rename(
-        columns = {
-            "t1_late_high_st" : "t1_high_native",
-            "t1_late_slope_st": "t1_slope_native", 
+        columns={
+            "t1_late_high_st": "t1_high_native",
+            "t1_late_slope_st": "t1_slope_native",
         }
     )
     ref = ref.reset_index()
     return df.merge(ref, on=["tone_code", "position"], how="left")
-
-
-
 
 
 def add_t4_fall(f0, align):

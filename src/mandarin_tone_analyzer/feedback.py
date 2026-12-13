@@ -126,7 +126,7 @@ SANDHI_TIP = SHAPE_TIP["T2"]
 def fallback(row, tone):
     """
     Old RMSE shape tip, but never for T3 or T1:
-    
+
     T3: its curve is often incomplete(creak).
     T1: the shape tip gave many false tips on correct T1 (22/37 in teh errors set);
     T1 is judged by its own height rule instead(own choice).
@@ -136,22 +136,23 @@ def fallback(row, tone):
     return shape_sentence(row.get("shape_z"), tone)
 
 
-# Hart (1981): listeners need about 3 st to reliably hear a pitch 
+# Hart (1981): listeners need about 3 st to reliably hear a pitch
 # difference in speech. Used as the T1 cut-off (own choice to apply it here).
 
 T1_MAX_DIFF_ST = 3.0
 
-T1_PROBLEM= {
+T1_PROBLEM = {
     "low": "Your voice isn't high enough yet, so it may be heard as a different word.",
-    "fall": "Your voice drops at the end, so it may be heard as a different word.", 
+    "fall": "Your voice drops at the end, so it may be heard as a different word.",
 }
+
 
 def t1_sentence(row):
     """
     Mild tip for T1 if its late part is clearly lower, or clearly more falling,
-    than native T1 in the same tone combination and position (own choice). 
+    than native T1 in the same tone combination and position (own choice).
     Late part = points 6-10 (Xu & Wang, 2001).
-    No tip if a measure is missing. 
+    No tip if a measure is missing.
     """
     high = row.get("t1_late_high_st", float("nan"))
     slope = row.get("t1_late_slope_st", float("nan"))
@@ -169,18 +170,17 @@ def t1_sentence(row):
     return f"Almost there! {problem} {SHAPE_TIP['T1']}"
 
 
-
 T2_DIP_PROBLEM = (
-    "Your voice dips down too low before it rises, "
-    "so, it may be heard as a different word."
+    "Your voice dips down too low before it rises, so, it may be heard as a different word."
 )
 
 T2_DIP_TIP = "Don't dip down first: go straight up, like aksing 'what?'."
 
+
 def t2_dip_sentence(row):
     """
-    Mild tip if the T2 valley is both deeper and later than most native T2 
-    (outside the native middle half, own choice). Depth and turning point 
+    Mild tip if the T2 valley is both deeper and later than most native T2
+    (outside the native middle half, own choice). Depth and turning point
     together seperate T2 from T3 (Shen & Lin, 1991; Moore & Jongman, 1997).
     """
     low = row.get("t2_low_st", float("nan"))
@@ -191,9 +191,7 @@ def t2_dip_sentence(row):
         return None
     if low < low_line and turn > turn_line:
         return f"Almost there! {T2_DIP_PROBLEM} {T2_DIP_TIP}"
-    return None 
-
-
+    return None
 
 
 def movement_sentence(row):
@@ -203,17 +201,17 @@ def movement_sentence(row):
     (own choice, intelligibility-based).
 
     Strong tip below 1 st, mild tip below half the native size, no tip otherwise
-    (a bigger movement than native is fine). 
-    
-    T5 gets no pitch tip: its pitch mostly follows the previous tone (Chen & Xu, 2006). 
-    
-    The first T3 of a T3+T3 word is judged like T2, because sandhi makes it rise (Xu, 1997). 
-    A first T3 before another tone is judged by how low it goes; 
-    its rise afterwards is not judged. A full T3 (second position or single syllable) 
-    is judged by how low it goes (Shen & Lin, 1991). 
+    (a bigger movement than native is fine).
 
-    T1 is judged by the height and slope of its late part (see t1_sentence). 
-    
+    T5 gets no pitch tip: its pitch mostly follows the previous tone (Chen & Xu, 2006).
+
+    The first T3 of a T3+T3 word is judged like T2, because sandhi makes it rise (Xu, 1997).
+    A first T3 before another tone is judged by how low it goes;
+    its rise afterwards is not judged. A full T3 (second position or single syllable)
+    is judged by how low it goes (Shen & Lin, 1991).
+
+    T1 is judged by the height and slope of its late part (see t1_sentence).
+
     T3 and T1 never gets the RMSE shape tip; other tones without a measure fall back to it.
     """
     tone = row.get("tone")

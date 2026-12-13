@@ -11,13 +11,13 @@ from mandarin_tone_analyzer.feedback import feedback_for_word
 from mandarin_tone_analyzer.pitch import run_pitch
 from mandarin_tone_analyzer.scoring import (
     add_shape_z,
-    add_t2_rise,
-    add_t2_rise_ref,
-    add_t2_low,
-    add_t2_low_ref,
-    add_t3_full_low,
     add_t1_late,
     add_t1_late_ref,
+    add_t2_low,
+    add_t2_low_ref,
+    add_t2_rise,
+    add_t2_rise_ref,
+    add_t3_full_low,
     add_t3_low,
     add_t3_low_ref,
     add_t4_fall,

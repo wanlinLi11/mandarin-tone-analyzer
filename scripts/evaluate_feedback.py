@@ -39,9 +39,6 @@ def show_t2_valleys(df, native_f0, native_align):
     print()
 
 
-
-
-
 def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
     stimuli = pd.read_csv(stimuli_csv)
     f0 = run_pitch(textgrid, wav)
@@ -63,11 +60,11 @@ def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
     df.loc[no_sandhi, "said"] = "T3 no sandhi"
 
     show_t2_valleys(df, native_f0, native_align)
-   
+
     df["is_error"] = df["said"] != df["tone"]
     df["flagged"] = df.apply(movement_sentence, axis=1).notna()
     print(df[df["is_error"]].groupby(["tone", "said"])["flagged"].agg(["sum", "count"]))
-  
+
     table = df.groupby(["tone", "is_error"])["flagged"].agg(["sum", "count"])
     table["rate"] = (table["sum"] / table["count"]).round(2)
     return table

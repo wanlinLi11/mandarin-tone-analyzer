@@ -1,13 +1,11 @@
 """
-Print native T1 late height and late slope, 
+Print native T1 late height and late slope,
 by position (own check).
 """
 
 import sys
 
 import pandas as pd
-
-
 
 f0 = pd.read_csv(sys.argv[1])
 t1 = f0[f0["tone"] == "T1"].copy()
