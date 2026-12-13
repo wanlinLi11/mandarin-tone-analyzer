@@ -165,20 +165,40 @@ def predict_error_prob(bundle, scored):
     return bundle["model"].predict_proba(X)[:, 1]
 
 
+def is_sandhi_t3(f0, i):
+    """
+    True if row i is the first syllable of a T3+T3 word.
+    In T3+T3 the first T3 is said with a rise like T2 (third-tone sandhi, Xu, 1997).
+    Our native data agrees: valley -4.1 st at 0.54 like T2.
+    """
+    if f0.loc[i, "tone"] != "T3" or f0.loc[i, "position"] != 1:
+        return False
+    if i + 1 >= len(f0):
+        return False
+    nxt = f0.loc[i + 1]
+    return nxt["position"] == 2 and nxt["tone"] == "T3"
+
+
 def add_t2_rise(f0, align):
     """
-    Rise from the T2 valley to the highest f0 after it, in semitones (own choice).
+    Rise from the T2 valley to the higest f0 after it, in semitones(own choice).
 
-    Search window: the rest of the T2 syllable after the valley, plus points 2-5
-    of the next syllable in the same word, because the T2 peak is often delayed
-    into the next syllable (Xu, 2001, F0 peak delay). Point 1 of the next syllable is
+    Also measured for the first T3 of a T3+T3 word, because sandhi
+    makes it rise like T2 (Xu, 1997).
+
+    Search window: the rest of tye syllable after the valley, plus points 2-5
+    of the next syllable in the same word, because the T2 peak is often delyed into
+    the next syllable (Xu, 2001, F0 peak delay). Point 1 of the next syllable is
     skipped because of onset jumps.
     """
     f0 = f0.reset_index(drop=True).copy()
     f0["t2_rise_st"] = np.nan
-    valleys = align[(align["tone"] == "T2") & (align["type"] == "valley")]
+    is_t2_or_t3 = (align["tone"] == "T2") | (align["tone"] == "T3")
+    valleys = align[is_t2_or_t3 & (align["type"] == "valley")]
     for _, v in valleys.iterrows():
         i = (f0["start"] - v["start"]).abs().idxmin()
+        if v["tone"] == "T3" and not is_sandhi_t3(f0, i):
+            continue
         row = f0.loc[i]
         first = int(v["loc_ratio"] * 10) + 1
         after = [row[f"f0_{k}"] for k in range(first, 11)]
@@ -193,8 +213,7 @@ def add_t2_rise(f0, align):
 
 def add_t2_rise_ref(df, native_rise):
     """
-    Add the native mean T2 rise for the same tone combination
-    and position (own choice).
+    Add the native mean T2 rise for the same tone combination and position (own choice).
     """
     ref = (
         native_rise.groupby(["tone_code", "position"])["t2_rise_st"]
@@ -202,7 +221,6 @@ def add_t2_rise_ref(df, native_rise):
         .rename("t2_rise_native")
         .reset_index()
     )
-
     return df.merge(ref, on=["tone_code", "position"], how="left")
 
 
