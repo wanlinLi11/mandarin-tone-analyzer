@@ -224,6 +224,55 @@ def add_t2_rise_ref(df, native_rise):
     return df.merge(ref, on=["tone_code", "position"], how="left")
 
 
+def is_half_t3(f0, i):
+    """
+    True if row i is a first-syllable T3 before T1, T2, T4, or T5.
+
+    This "half T3" is low without the final rise (Xu, 1997).
+    T3 before T3 is sandhi instead (see is_sandhi_t3).
+    """
+    if f0.loc[i, "tone"] != "T3" or f0.loc[i, "position"] != 1:
+        return False
+    if i + 1 >= len(f0):
+        return False
+    nxt = f0.loc[i + 1]
+    return nxt["position"] == 2 and nxt["tone"] != "T3"
+
+
+def add_t3_low(f0, align):
+    """
+    How low the half-T3 valley goes, in semitones relative to the
+    speaker's reference pitch ref_hz (own choice).
+    Negative = below the reference.
+
+    A low target is the main cue of T3, and extra-low f0 helps listeners
+    hear T3 (Huang, 2020). The rise after the valley is not used.
+    """
+    f0 = f0.reset_index(drop=True).copy()
+    f0["t3_low_st"] = np.nan
+    valleys = align[(align["tone"] == "T3") & (align["type"] == "valley")]
+    for _, v in valleys.iterrows():
+        i = (f0["start"] - v["start"]).abs().idxmin()
+        if not is_half_t3(f0, i):
+            continue
+        f0.loc[i, "t3_low_st"] = 12 * np.log2(v["f0"] / f0.loc[i, "ref_hz"])
+    return f0
+
+
+def add_t3_low_ref(df, native_low):
+    """ "
+    Add the native mean half-T3 low for the same tone combination and
+    position (own choice).
+    """
+    ref = (
+        native_low.groupby(["tone_code", "position"])["t3_low_st"]
+        .mean()
+        .rename("t3_low_native")
+        .reset_index()
+    )
+    return df.merge(ref, on=["tone_code", "position"], how="left")
+
+
 def add_t4_fall(f0, align):
     """
     Fall from the T4 peak to the lowest f0 after it in the same syllable,

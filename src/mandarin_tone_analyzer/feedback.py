@@ -111,6 +111,7 @@ MOVEMENT_PROBLEM = {
         "Your voice doesn't go up enough yet, "
         "so it sounds too flat and may be heard as a different word."
     ),
+    "T3": ("Your voice doesn't go low enough yet, so it may be heard as a different word."),
     "T4": (
         "Your voice doesn't go down enough yet, "
         "so it sounds too flat and may be heard as a different word."
@@ -124,22 +125,31 @@ SANDHI_TIP = SHAPE_TIP["T2"]
 
 def movement_sentence(row):
     """
-    Tone tip based on the size of the rise (T2) or fall (T4), compared with
-    native speech for the same tone combination (own choice, intelligibility-based).
+    Tone tip based on the size of the rise (T2), fall (T4) or low (half T3),
+    compared with native speech for the same tone combination
+    (own choice, intelligibility-based).
 
     Strong tip below 1 st, mild tip below half the native size, no tip otherwise
     (a bigger movement than native is fine). T5 gets no pitch tip: its pitch mostly follows
     the previous tone (Chen & Xu 2006). The first T3 of a T3+T3 word is judged like T2,
-    because sandhi makes it rise (Xu, 1997). Other tones, or T2/T4 without a measure,
-    fall back to the RMSE shape tip.
+    because sandhi makes it rise (Xu, 1997). A first T3 before another tone is judged
+    by how low it goes; its rise afterwards is not judged. Other tones,
+    or tones without a measure, fall back to the RMSE shape tip.
     """
     tone = row.get("tone")
     if tone == "T5":
         return None
     # only sandhi T3 has a t2_rise_st value (see add_t2_rise)
     sandhi = tone == "T3" and not pd.isna(row.get("t2_rise_st", float("nan")))
+
+    # only half T3 has a t3_low_st value (see add_t3_low)
+    half_t3 = tone == "T3" and not pd.isna(row.get("t3_low_st", float("nan")))
+
     if tone == "T2" or sandhi:
         size, native = row.get("t2_rise_st", float("nan")), row.get("t2_rise_native", float("nan"))
+    elif half_t3:
+        size = -row.get("t3_low_st", float("nan"))
+        native = -row.get("t3_low_native", float("nan"))
     elif tone == "T4":
         size = -row.get("t4_fall_st", float("nan"))  # minus: a fall becomes a positive size
         native = -row.get("t4_fall_native", float("nan"))

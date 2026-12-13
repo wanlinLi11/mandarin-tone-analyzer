@@ -13,6 +13,8 @@ from mandarin_tone_analyzer.scoring import (
     add_shape_z,
     add_t2_rise,
     add_t2_rise_ref,
+    add_t3_low,
+    add_t3_low_ref,
     add_t4_fall,
     add_t4_fall_ref,
     add_zscore,
@@ -49,6 +51,8 @@ def score_table(learner, native, learner_align, native_align, stimuli, baseline=
     df = add_t2_rise_ref(df, add_t2_rise(native_z, native_align))
     df = add_t4_fall(df, learner_align)
     df = add_t4_fall_ref(df, add_t4_fall(native_z, native_align))
+    df = add_t3_low(df, learner_align)
+    df = add_t3_low_ref(df, add_t3_low(native_z, native_align))
     return df
 
 
