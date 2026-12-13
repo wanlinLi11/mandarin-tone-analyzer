@@ -273,6 +273,29 @@ def add_t3_low_ref(df, native_low):
     return df.merge(ref, on=["tone_code", "position"], how="left")
 
 
+T3_FULL_NATIVE_LOW_ST = -7.9
+
+
+def add_t3_full_low(f0):
+    """
+    How low a full T3 goes: the lowest of the 10 points,
+    in st re ref_hz (own choice).
+
+    Full T3 = second syllable or single syllable. Depth is the main cue
+    bewteen T2 and T3 (Shen & Lin 1991, Moore & Jongman 1997). Turning point
+    and the rise at the end did not separate correct T3 from T2-like T3 in our data.
+    So they are not used.
+    """
+    f0 = f0.reset_index(drop=True).copy()
+    cols = [f"st_{k}" for k in range(1, 11)]
+    mono = ~f0["tone_code"].str.contains("+", regex=False)
+    full = (f0["tone"] == "T3") & ((f0["position"] == 2) | mono)
+    f0["t3_full_low_st"] = np.nan
+    f0.loc[full, "t3_full_low_st"] = f0.loc[full, cols].min(axis=1)
+    f0["t3_full_low_native"] = np.where(full, T3_FULL_NATIVE_LOW_ST, np.nan)
+    return f0
+
+
 def add_t4_fall(f0, align):
     """
     Fall from the T4 peak to the lowest f0 after it in the same syllable,

@@ -123,6 +123,15 @@ SANDHI_PROBLEM = (
 SANDHI_TIP = SHAPE_TIP["T2"]
 
 
+def fallback(row, tone):
+    """
+    Old RMSE shape tip, but never for T3: its curve is often incomplete(creak).
+    """
+    if tone == "T3":
+        return None
+    return shape_sentence(row.get("shape_z"), tone)
+
+
 def movement_sentence(row):
     """
     Tone tip based on the size of the rise (T2), fall (T4) or low (half T3),
@@ -131,10 +140,11 @@ def movement_sentence(row):
 
     Strong tip below 1 st, mild tip below half the native size, no tip otherwise
     (a bigger movement than native is fine). T5 gets no pitch tip: its pitch mostly follows
-    the previous tone (Chen & Xu 2006). The first T3 of a T3+T3 word is judged like T2,
+    the previous tone (Chen & Xu, 2006). The first T3 of a T3+T3 word is judged like T2,
     because sandhi makes it rise (Xu, 1997). A first T3 before another tone is judged
-    by how low it goes; its rise afterwards is not judged. Other tones,
-    or tones without a measure, fall back to the RMSE shape tip.
+    by how low it goes; its rise afterwards is not judged. A full T3 (second position or single
+    syllable) is judged by how low it goes (Shen & Lin, 1991). T3 never gets the RMSE shape tip;
+    other tones without a measure fall back to it.
     """
     tone = row.get("tone")
     if tone == "T5":
@@ -145,18 +155,24 @@ def movement_sentence(row):
     # only half T3 has a t3_low_st value (see add_t3_low)
     half_t3 = tone == "T3" and not pd.isna(row.get("t3_low_st", float("nan")))
 
+    # only full T3 has a t3_full_low_st value (see add_t3_full_low)
+    full_t3 = tone == "T3" and not pd.isna(row.get("t3_full_low_st", float("nan")))
+
     if tone == "T2" or sandhi:
         size, native = row.get("t2_rise_st", float("nan")), row.get("t2_rise_native", float("nan"))
     elif half_t3:
         size = -row.get("t3_low_st", float("nan"))
         native = -row.get("t3_low_native", float("nan"))
+    elif full_t3:
+        size = -row.get("t3_full_low_st", float("nan"))
+        native = -row.get("t3_full_low_native", float("nan"))
     elif tone == "T4":
         size = -row.get("t4_fall_st", float("nan"))  # minus: a fall becomes a positive size
         native = -row.get("t4_fall_native", float("nan"))
     else:
-        return shape_sentence(row.get("shape_z"), tone)
+        return fallback(row, tone)
     if pd.isna(size) or pd.isna(native):
-        return shape_sentence(row.get("shape_z"), tone)
+        return fallback(row, tone)
     if size < 1:
         lead = "Let's practise this one:"
     elif size < native / 2:
