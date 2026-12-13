@@ -25,6 +25,17 @@ def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
 
     perceived = stimuli["perceived_tone"].str.strip().to_numpy()[df["word_id"]]
     df["said"] = [p.split("+")[pos - 1] for p, pos in zip(perceived, df["position"])]
+
+    # New: first T3 of T3+T3 said as a full dip = missing sandhi (own labelling rule).
+    # still heard as T3, so it is not in percevied_tone; we take it from produced_error.
+    produced = stimuli["produced_error"].fillna("").to_numpy()[df["word_id"]]
+    no_sandhi = (
+        (df["tone_code"] == "T3+T3")
+        & (df["position"] == 1)
+        & pd.Series(produced, index=df.index).str.contains("dipping", case=False)
+    )
+    df.loc[no_sandhi, "said"] = "T3 no sandhi"
+
     df["is_error"] = df["said"] != df["tone"]
     df["flagged"] = df.apply(movement_sentence, axis=1).notna()
     print(df[df["is_error"]].groupby(["tone", "said"])["flagged"].agg(["sum", "count"]))
