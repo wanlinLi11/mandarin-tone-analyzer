@@ -125,11 +125,50 @@ SANDHI_TIP = SHAPE_TIP["T2"]
 
 def fallback(row, tone):
     """
-    Old RMSE shape tip, but never for T3: its curve is often incomplete(creak).
+    Old RMSE shape tip, but never for T3 or T1:
+    
+    T3: its curve is often incomplete(creak).
+    T1: the shape tip gave many false tips on correct T1 (22/37 in teh errors set);
+    T1 is judged by its own height rule instead(own choice).
     """
-    if tone == "T3":
+    if tone in ("T3", "T1"):
         return None
     return shape_sentence(row.get("shape_z"), tone)
+
+
+# Hart (1981): listeners need about 3 st to reliably hear a pitch 
+# difference in speech. Used as the T1 cut-off (own choice to apply it here).
+
+T1_MAX_DIFF_ST = 3.0
+
+T1_PROBLEM= {
+    "low": "Your voice isn't high enough yet, so it may be heard as a different word.",
+    "fall": "Your voice drops at the end, so it may be heard as a different word.", 
+}
+
+def t1_sentence(row):
+    """
+    Mild tip for T1 if its late part is clearly lower, or clearly more falling,
+    than native T1 in the same tone combination and position (own choice). 
+    Late part = points 6-10 (Xu & Wang, 2001).
+    No tip if a measure is missing. 
+    """
+    high = row.get("t1_late_high_st", float("nan"))
+    slope = row.get("t1_late_slope_st", float("nan"))
+    high_native = row.get("t1_high_native", float("nan"))
+    slope_native = row.get("t1_slope_native", float("nan"))
+
+    if pd.isna(high) or pd.isna(slope) or pd.isna(high_native) or pd.isna(slope_native):
+        return None
+    if high_native - high >= T1_MAX_DIFF_ST:
+        problem = T1_PROBLEM["low"]
+    elif slope_native - slope >= T1_MAX_DIFF_ST:
+        problem = T1_PROBLEM["fall"]
+    else:
+        return None
+    return f"Almost there! {problem} {SHAPE_TIP['T1']}"
+
+
 
 
 def movement_sentence(row):
@@ -139,12 +178,18 @@ def movement_sentence(row):
     (own choice, intelligibility-based).
 
     Strong tip below 1 st, mild tip below half the native size, no tip otherwise
-    (a bigger movement than native is fine). T5 gets no pitch tip: its pitch mostly follows
-    the previous tone (Chen & Xu, 2006). The first T3 of a T3+T3 word is judged like T2,
-    because sandhi makes it rise (Xu, 1997). A first T3 before another tone is judged
-    by how low it goes; its rise afterwards is not judged. A full T3 (second position or single
-    syllable) is judged by how low it goes (Shen & Lin, 1991). T3 never gets the RMSE shape tip;
-    other tones without a measure fall back to it.
+    (a bigger movement than native is fine). 
+    
+    T5 gets no pitch tip: its pitch mostly follows the previous tone (Chen & Xu, 2006). 
+    
+    The first T3 of a T3+T3 word is judged like T2, because sandhi makes it rise (Xu, 1997). 
+    A first T3 before another tone is judged by how low it goes; 
+    its rise afterwards is not judged. A full T3 (second position or single syllable) 
+    is judged by how low it goes (Shen & Lin, 1991). 
+
+    T1 is judged by the height and slope of its late part (see t1_sentence). 
+    
+    T3 and T1 never gets the RMSE shape tip; other tones without a measure fall back to it.
     """
     tone = row.get("tone")
     if tone == "T5":
@@ -169,6 +214,8 @@ def movement_sentence(row):
     elif tone == "T4":
         size = -row.get("t4_fall_st", float("nan"))  # minus: a fall becomes a positive size
         native = -row.get("t4_fall_native", float("nan"))
+    elif tone == "T1":
+        return t1_sentence(row)
     else:
         return fallback(row, tone)
     if pd.isna(size) or pd.isna(native):

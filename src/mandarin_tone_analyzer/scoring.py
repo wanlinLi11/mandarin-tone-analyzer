@@ -296,6 +296,49 @@ def add_t3_full_low(f0):
     return f0
 
 
+T1_LATE_POINTS = [f"st_{k}" for k in range(6, 11)]
+
+
+def add_t1_late(f0):
+    """
+    Late height and late slope of T1, in st re ref_hz. 
+
+    t1_late_high_st = mean of points 6-10, because the tone target is 
+    reached late in the syllable (Xu & Wang, 2001).
+    t1_late_slope_st = point 10 minus point 6; negative = falling (own choice).
+    Other tones get NaN.
+    """
+    f0 = f0.reset_index(drop=True).copy()
+    t1= f0["tone"] == "T1"
+    f0["t1_late_high_st"] = np.nan
+    f0["t1_late_slope_st"] = np.nan
+    f0.loc[t1, "t1_late_high_st"] = f0.loc[t1, T1_LATE_POINTS].mean(axis=1)
+    f0.loc[t1, "t1_late_slope_st"] = f0.loc[t1, "st_10"] - f0.loc[t1, "st_6"]
+    return f0
+
+
+T1_LATE_COLS = ["t1_late_high_st", "t1_late_slope_st"]
+
+def add_t1_late_ref(df, native):
+    """
+    Add the native mean T1 late height and slope for the same tone combination and 
+    position (own choice). T1 height depends on its neighbours: 
+    raised before a low tone, lowered after a fall (Xu, 1997).
+    """
+    ref = native.groupby(["tone_code", "position"])[T1_LATE_COLS].mean()
+    ref = ref.rename(
+        columns = {
+            "t1_late_high_st" : "t1_high_native",
+            "t1_late_slope_st": "t1_slope_native", 
+        }
+    )
+    ref = ref.reset_index()
+    return df.merge(ref, on=["tone_code", "position"], how="left")
+
+
+
+
+
 def add_t4_fall(f0, align):
     """
     Fall from the T4 peak to the lowest f0 after it in the same syllable,
