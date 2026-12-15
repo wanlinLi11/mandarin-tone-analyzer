@@ -10,7 +10,8 @@ This project takes audio recordings of Mandarin syllables and produces cleaned, 
 It uses automatic segmentation, pitch extraction with error filtering, and semitone normalisation, and it measures creak as a separate cue for Tone 3. 
 It is a single-speaker case study (the author, a native speaker) using nonsense syllables (la, ma) in all tone combinations. 
 The pipeline is speaker-independent, so other voices, learners or TTS output can be added without code changes. 
-It also scores learner-style productions against the native reference and compares explainable F0 features with a self-supervised speech model (Chinese HuBERT). 
+It also scores learner-style productions against the native reference and compares explainable F0 features with a self-supervised speech model (Chinese HuBERT).
+On top of the measurements, a rule-based judge gives teacher-style feedback per syllable: a tip only when a tone is at risk of being heard as another tone (see "How the feedback judges each tone"). 
 
 
 ## Data
@@ -58,6 +59,45 @@ The pipeline runs in these steps (Python, using Praat via `parselmouth`):
 - Model: logistic regression, 5-fold cross-validation grouped by word (both syllables of a word always in the same fold). Metric: ROC AUC against the perceptual labels. 
 - Benchmark: Chinese HuBERT (`TencentGameMate/chinese-hubert-base`, layer 9; Hsu et al., 2021), averaged over the beginning, middle and end of each syllable, reduced with PCA, same classifier and folds.
 - Own choices: 3-part pooling, PCA to 20 components, speaking-rate normalisation by recording mean. 
+
+
+## How the feedback judges each tone
+
+The goal is **intelligibility, not nativelikeness** (Munro & Derwing): a tip is only given when a tone is at risk of being heard as another tone. 
+
+Pitch is measured in semitones (st) relative to the speaker's reference pitch. Each learner syllable is compared with the native recording **for the same tone combination and position**, because neighbouring tones change a tone's shape (Xu, 1997).
+
+[ref] = taken from published work, [own] = my own design choice. 
+
+| Tone | What is measured | When a tip is given | Basis | 
+| --- | --- | --- | --- |
+| T1 | Late height (mean of points 6-10) and late slope (point 10 - point 6) | Mild tip if >= 3 st lower, or falling >= 3 st more than native | late target: Xu & Wang 2001 [ref]; 3 st: 't Hart 1981 [ref]; measures [own] |
+| T2 - rise | Rise from the valley to the highest point, including points 2-5 of the next syllable | Strong < 1 st, mild < half the native rise | Peak delay: Xu 2001 [ref]; cut-offs [own] |
+| T2 - dips like T3 | Valley depth and turning point | Deeper than native 25th percentile **and** later than native 75th | Depth + timing: Shen & Lin 1991, Moore & Jongman 1997 [ref]; lines [own] | 
+| T2 - no dip, like T1 | Valley depth and turning point | Higher than native 90th percentile **and** earlier than native 10th | Same [ref]; lines [own] | 
+| T3 + T3 (first) | Judged like a T2 rise (tone sandhi) | As T2 rise | Xu 1997 [ref] |
+| Half T3 (first, before other tones) | How low the valley goes | Strong < 1 st, mild < half native | Low target: Huang 2020 [ref]; cut-offs [own] |
+| Full T3 (second / single) | Lowest of the 10 points | Mild < half of native depth (-7.9 st); strong < 1 st | Depth: Shen & Lin 1991 [ref]; fixed native value because native curves are creaky (Kuang, 2017) [own] | 
+| T4 | Fall from the peak to the lowest point after it | Strong < 1 st, mild < half the native fall | [own] |
+| T5 | No pitch tip; only a mild tip if much too long | - | Pitch mostly follows the previous tone: Chen & Xu 2006 [ref] | 
+
+Tips are written like a teacher would say them, with no tone numbers (for example "Your voice stays high from the start, so it may be heard as a different word. Start a little lower, then let it rise, like asking 'what?'"). 
+
+### Evaluation on the errors set (one speaker)
+
+| Tone | Errors caught | False tips on correct syllables | 
+| --- | --- | --- | 
+| T1 | 0 / 1 | 1 / 37 |
+| T2 | 14 / 20 (70%) | 2 / 18 |
+| T3 | 5 / 10 (50%) | 1 / 24 |
+| T4 | 18 / 25 (72%) | 3 / 9 |
+| T5 | no errors | 0 / 11 |
+
+**Read with care:**
+- The rules and their cut-offs were designed while looking at this same errors set, so these numbers are optimisitic. A fresh recording set is needed for a fair test. 
+- Only one speaker (native reference and deliberate errors by the same person).
+- A first T3 in T3+T3 said without sandhi is counted as an error category of its own: it sounds non-standard, but is usually still understood. 
+- Known gaps: single-syllable T2 has no valley measure yet; T1 said as a rise is not checked; T4 said as neutral tone is caught 3 / 8; one T2 token is likely a pitch-tracking error. 
 
 
 ## Results
@@ -112,8 +152,7 @@ Duration and timing z-scores use a pooled within-group standard deviation (own c
 - **Trivial baseline first:** knowing only the intended tone already gives AUC 0.83, because the errors cluster on T2, T3 and T4. Acoustic features alone reached 0.77, mostly by learning the same thing. The real contribution of a method is what it adds above the baseline. 
 - **F0 features vs HuBERT:** explainable F0 features match or slightly beat off-the-shelf HuBERT at a fraction of the compute, and they can say *why* a tone is wrong (e.g. an early T4 peak).
 - **Pooling matters:** keeping beginning, middle and end helped HuBERT (+0.03 vs mean pooling), consistent with tone being a movement over time.
-- **Single features are weak:** shape 0.63, duration 0.54, timing 0.46 on their own. 
-
+- **Single features are weak:** shape 0.63, duration 0.53, timing 0.57 on their own. 
 
 
 ## Limitations
@@ -200,8 +239,12 @@ mandarin-tone-analyzer/
         features.py                 # syllable duration and boundary position
         alignment.py                # F0 turning points and tonal alignment 
         scoring.py                  # z-scores, native reference, features, evaluation
+        feedback.py                 # teacher-style tips (tone rules)
+        analyze.py                  # learner recording -> scored table -> report
         embeddings.py               # Chinese HuBERT embeddings (benchmark)
     tests/                          # pytest unit tests
+    scripts/
+        evaluate_feedback.py        # catches and false tips on the errors set 
     pyproject.toml
     README.md
     LICENSE
@@ -212,11 +255,25 @@ Code: MIT (see `LICENSE`). Recordings are not included and not licensed for reus
 
 
 ## References
+Chen, Y., & Xu, Y. (2006). Production of weak elements in speech–evidence from f₀ patterns of neutral tone in Standard Chinese. *Phonetica*, 63(1), 47-75.
+
+’t Hart, J. (1981). Differential sensitivity to pitch distance, particularly in speech. *The Journal of the Acoustical Society of America*, 69(3), 811-821.
+
 Hirst, D. (2011). The analysis by synthesis of speech melody: from data to models. *Journal of Speech Sciences*, 1(1), 55-83. 
 
 Hsu, W.-N., Bolte, B., Tsai, Y.-H. H., Lakhotia, K., Salakhutdinov, R., & Mohamed, A. (2021). HuBERT: Self-supervised speech representation learning by masked prediction of hidden units. *IEEE/ACM Transactions on Audio, Speech, and Language Processing*, 29, 3451-3460. 
 
+Huang, Y. (2020). Different attributes of creaky voice distinctly affect Mandarin tonal perception. *The Journal of the Acoustical Society of America*, 147(3), 1441-1458.
+
+Kuang, J. (2017). Covariation between voice quality and pitch: Revisiting the case of Mandarin creaky voice. *The Journal of the Acoustical Society of America*, 142(3), 1693-1706.
+
+Moore, C. B., & Jongman, A. (1997). Speaker normalization in the perception of Mandarin Chinese tones. *The Journal of the Acoustical Society of America*, 102(3), 1864-1877.
+
+Munro, M. J., & Derwing, T. M. (1995). Foreign accent, comprehensibility, and intelligibility in the speech of second language learners. *Language Learning*, 45(1), 73-97.
+
 Rose, P. (1987). Considerations in the normalisation of the fundamental frequency of linguistic tone. *Speech Communication*, 6(4), 343-352.
+
+Shen, X. S., & Lin, M. (1991). A perceptual study of Mandarin tones 2 and 3. *Language and Speech*, 34(2), 145-156.
 
 Xu, Y. (1997). Contextual tonal variations in Mandarin. *Journal of Phonetics*, 25, 61-83.
 
