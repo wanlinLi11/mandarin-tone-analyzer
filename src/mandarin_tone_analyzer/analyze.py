@@ -76,10 +76,8 @@ def build_report(learner, native, learner_align, native_align, stimuli, baseline
     return "\n\n".join(reports)
 
 
-def analyze_wav(
-    wav, stimuli_csv, native_f0, native_align, textgrid=None, checked=False, baseline=None
-):
-    """Learner wav -> feedback report.
+def measure_wav(wav, stimuli_csv, textgrid=None, checked=False):
+    """Learner wav -> (pitch table, alignment table)
 
     checked=False: make a draft TextGrid automatically
     (syllable splits are a rough draft).
@@ -91,7 +89,14 @@ def analyze_wav(
             auto_segment(wav, load_stimuli(stimuli_csv), tg, strict=True)
         learner_f0 = run_pitch(tg, wav)
         learner_align = run_alignment(wav, learner_f0)
+    return learner_f0, learner_align
 
+
+def analyze_wav(
+    wav, stimuli_csv, native_f0, native_align, textgrid=None, checked=False, baseline=None
+):
+    """Learner wav -> feedback report."""
+    learner_f0, learner_align = measure_wav(wav, stimuli_csv, textgrid, checked)
     return build_report(
         learner_f0,
         native_f0,
