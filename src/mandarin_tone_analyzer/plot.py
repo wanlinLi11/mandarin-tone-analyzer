@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 TONE_COLOURS = {
@@ -127,6 +128,78 @@ def plot_t5_by_preceding(df, out_path, prefix="f0_"):
     ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5))
     fig.tight_layout()
     fig.savefig(out_path, dpi=150)
+
+
+def word_curve(rows, cols):
+    """
+    Join a word's syllable in order inot one curve, e.g. 10 + 10 = 20 points.
+    """
+    return rows.sort_values("position")[cols].to_numpy().ravel()
+
+
+def plot_learner_vs_native(
+    learner_f0, native_f0, tone_code, word, out_path, practise=(), prefix="st_"
+):
+    """
+    Draw the learner's word over the native average for the same word.
+
+    practise: positions of syllables that got a tip (1 = first, 2 = second);
+    these are shaded so the learner sees which part to work on.
+    """
+    cols = [c for c in native_f0.columns if c.startswith(prefix)]
+    you = learner_f0[learner_f0["tone_code"] == tone_code].sort_values("position")
+    native = native_f0[(native_f0["tone_code"] == tone_code) & native_f0["usable"]]
+    by_position = native.groupby("position")[cols]
+
+    learner = word_curve(you, cols)
+    native_mean = by_position.mean().to_numpy().ravel()
+    native_sd = by_position.std().to_numpy().ravel()
+
+    # Own choice: centre each curve on its own mean, so a higher or lower
+    # voice does not shift the curve; only shape and size of movement count.
+    learner = learner - np.nanmean(learner)
+    native_mean = native_mean - np.nanmean(native_mean)
+
+    n_points = len(cols)
+    syllables = you["syllable"].tolist()
+    x = np.arange(1, len(learner) + 1)
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+
+    for i, position in enumerate(you["position"]):
+        if position in practise:
+            ax.axvspan(
+                i * n_points + 0.5,
+                (i + 1) * n_points + 0.5,
+                color="tab:red",
+                alpha=0.12,
+                label="practise this sound",
+            )
+
+    ax.fill_between(
+        x,
+        native_mean - native_sd,
+        native_mean + native_sd,
+        color="tab:grey",
+        alpha=0.25,
+        label="usual range of the model voice)",
+    )
+    ax.plot(x, native_mean, color="tab:grey", marker="o", label="model voice")
+    ax.plot(x, learner, color="tab:orange", marker="o", linewidth=2.5, label="your voice")
+    for i in range(1, len(syllables)):
+        ax.axvline(i * n_points + 0.5, color="black", linestyle=":", linewidth=1)
+    ax.set_xticks([i * n_points + (n_points + 1) / 2 for i in range(len(syllables))])
+    ax.set_xticklabels(syllables, fontsize=12)
+    ax.set_xlabel("time →")
+    ax.set_ylabel("lower ← voice pitch → higher")
+    ax.set_yticks([])
+
+    ax.set_title(f"{word} : how your voice moves, compared with the model voice")
+    handles, labels = ax.get_legend_handles_labels()
+    unique = dict(zip(labels, handles))
+    ax.legend(unique.values(), unique.keys(), loc="upper left", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
