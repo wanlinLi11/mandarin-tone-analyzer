@@ -4,6 +4,7 @@ Command-line tool for learners: check one recording and get tips.
 
 import argparse
 import tempfile
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -33,6 +34,7 @@ def main():
     args = parser.parse_args()
 
     if args.command == "check":
+        warnings.simplefilter("ignore", RuntimeWarning)
         native_f0 = pd.read_csv(args.native_f0)
         native_align = pd.read_csv(args.native_align)
         if args.stimuli:
