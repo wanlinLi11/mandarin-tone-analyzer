@@ -176,21 +176,28 @@ T2_DIP_PROBLEM = (
 
 T2_DIP_TIP = "Don't dip down first: go straight up, like aksing 'what?'."
 
+T2_FLAT_PROBLEM = "Your voice stays high from the start, so it may be heard as a different word."
+
+T2_FLAT_TIP = "Start a little lower, then let it rise, like asking 'what?'."
+
 
 def t2_dip_sentence(row):
     """
-    Mild tip if the T2 valley is both deeper and later than most native T2
-    (outside the native middle half, own choice). Depth and turning point
-    together seperate T2 from T3 (Shen & Lin, 1991; Moore & Jongman, 1997).
+    Mild tip if the T2 valley looks like another tone (own choice of lines,
+    cues from Shen & Lin, 1991; Moore & Jongman, 1997):
+    - deeper AND later than the native middle half -> sounds like T3;
+    - higher AND earlier than the native middle 80% (no real dip) -> sounds
+    like T1.
     """
-    low = row.get("t2_low_st", float("nan"))
-    turn = row.get("t2_turn", float("nan"))
-    low_line = row.get("t2_low_line", float("nan"))
-    turn_line = row.get("t2_turn_line", float("nan"))
-    if pd.isna(low) or pd.isna(turn) or pd.isna(low_line) or pd.isna(turn_line):
+    keys = ["t2_low_st", "t2_turn", "t2_low_line", "t2_turn_line", "t2_high_line", "t2_early_line"]
+    values = [row.get(k, float("nan")) for k in keys]
+    if any(pd.isna(v) for v in values):
         return None
+    low, turn, low_line, turn_line, high_line, early_line = values
     if low < low_line and turn > turn_line:
         return f"Almost there! {T2_DIP_PROBLEM} {T2_DIP_TIP}"
+    if low > high_line and turn < early_line:
+        return f"Almost there! {T2_FLAT_PROBLEM} {T2_FLAT_TIP}"
     return None
 
 

@@ -54,6 +54,8 @@ def test_native_lines_per_position():
     out = add_t2_low_ref(pd.DataFrame({"position": [1]}), native)
     assert out.loc[0, "t2_low_line"] == pytest.approx(-4.25)
     assert out.loc[0, "t2_turn_line"] == pytest.approx(0.65)
+    assert out.loc[0, "t2_high_line"] == pytest.approx(-2.3)
+    assert out.loc[0, "t2_early_line"] == pytest.approx(0.26)
 
 
 def t2_row(low, turn, rise=6.0):
@@ -65,7 +67,17 @@ def t2_row(low, turn, rise=6.0):
         "t2_turn": turn,
         "t2_low_line": -4.2,
         "t2_turn_line": 0.57,
+        "t2_high_line": -2.9,
+        "t2_early_line": 0.34,
     }
+
+
+def test_high_and_early_valley_gets_flat_tip():
+    assert "stays high from the start" in movement_sentence(t2_row(-1.0, 0.05))
+
+
+def test_high_but_late_valley_gets_no_tip():
+    assert movement_sentence(t2_row(-1.0, 0.5)) is None
 
 
 def test_deep_and_late_dip_gets_tip():

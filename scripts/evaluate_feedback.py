@@ -35,7 +35,18 @@ def show_t2_valleys(df, native_f0, native_align):
     print()
     print(native.groupby("position")[cols].describe(percentiles=[0.1, 0.25, 0.75, 0.9]).round(2).T)
     rows = learner.sort_values("t2_low_st")
-    print(rows[["said", "tone_code", "position", "t2_low_st", "t2_turn"]].round(2).to_string())
+    show = [
+        "said",
+        "tone_code",
+        "position",
+        "t2_low_st",
+        "t2_turn",
+        "t2_rise_st",
+        "t2_rise_native",
+        "flagged",
+    ]
+    rows = rows.assign(flagged=rows.apply(movement_sentence, axis=1).notna())
+    print(rows[show].round(2).to_string())
     print()
 
 

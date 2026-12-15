@@ -246,16 +246,26 @@ def add_t2_low(f0, align):
 
 def add_t2_low_ref(df, native_low):
     """
-    Add native T2 lines per position (own choice): t2_low_line = 25th percentile of
-    native valley depth (deeper = more T3-like),
-    t2_turn_line = 75th percentile of native turning point (later = more T3-like).
-    Per position, not per combination: about 4 native tokens per combination are too
-    few for a percentile.
+    Add native T2 lines per position (own choice).
+
+    Too deep and too late (sounds like T3), native middle half:
+    t2_low_line = 25th percentile of native valley,
+    t2_turn_line = 75th percentile of native turning point.
+
+    Too high and too early, no real dip (sounds like T1), native
+    middile 80%:
+    t2_high_line = 90th percentile of native valley high,
+    t2_early_line = 10th percentile of native turning point.
+
+    Per position, not per combination: about 4 native tokens per combination
+    are too few for a percentile.
     """
     t2 = native_low[native_low["tone"] == "T2"]
     ref = t2.groupby("position").agg(
         t2_low_line=("t2_low_st", lambda s: s.quantile(0.25)),
         t2_turn_line=("t2_turn", lambda s: s.quantile(0.75)),
+        t2_high_line=("t2_low_st", lambda s: s.quantile(0.9)),
+        t2_early_line=("t2_turn", lambda s: s.quantile(0.1)),
     )
     ref = ref.reset_index()
     return df.merge(ref, on="position", how="left")
