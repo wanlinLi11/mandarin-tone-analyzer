@@ -306,3 +306,14 @@ def feedback_for_word(rows, pinyin):
         verb = "is" if n_perfect == 1 else "are"
         header = f"👍 {pinyin}: Nice work, {n_perfect} of {n} sounds {verb} already spot on!"
     return "\n".join([header] + ["  " + line for line in lines])
+
+
+def practise_positions(rows):
+    """
+    Positions (1, 2) of the syllables that got a tip,
+    for the red shade in the plot.
+    """
+    n = len(rows)
+    return tuple(
+        row["position"] for row in rows if feedback_for_sound(row, n_syllables=n).startswith("🎯")
+    )

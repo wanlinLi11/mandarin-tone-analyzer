@@ -67,7 +67,7 @@ def score_table(learner, native, learner_align, native_align, stimuli, baseline=
 
 
 def build_report(learner, native, learner_align, native_align, stimuli, baseline=None):
-    """Turn the scored table inot the teacher-style text report."""
+    """Turn the scored table into the teacher-style text report."""
     df = score_table(learner, native, learner_align, native_align, stimuli, baseline)
     reports = []
     for _, word in df.groupby("word_id"):

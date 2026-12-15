@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from mandarin_tone_analyzer.analyze import analyze_wav
+from mandarin_tone_analyzer.analyze import analyze_wav, build_report, measure_wav, score_table
+from mandarin_tone_analyzer.feedback import practise_positions
+from mandarin_tone_analyzer.plot import plot_learner_vs_native
 from mandarin_tone_analyzer.word import word_to_stimuli
 
 NATIVE_F0 = Path("data/processed/f0_EMMA_native_nonlex.csv")
@@ -34,12 +36,7 @@ def main():
         native_f0 = pd.read_csv(args.native_f0)
         native_align = pd.read_csv(args.native_align)
         if args.stimuli:
-            report = analyze_wav(
-                args.wav,
-                args.stimuli,
-                native_f0,
-                native_align,
-            )
+            print(analyze_wav(args.wav, args.stimuli, native_f0, native_align))
         else:
             try:
                 table = word_to_stimuli(args.word)
@@ -48,10 +45,21 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 stimuli_csv = str(Path(tmp) / "word.csv")
                 table.to_csv(stimuli_csv, index=False)
-                report = analyze_wav(
-                    args.wav,
-                    stimuli_csv,
-                    native_f0,
-                    native_align,
-                )
-        print(report)
+                learner_f0, learner_align = measure_wav(args.wav, stimuli_csv)
+
+            print(build_report(learner_f0, native_f0, learner_align, native_align, table))
+
+            scored = score_table(learner_f0, native_f0, learner_align, native_align, table, None)
+            practise = practise_positions([row for _, row in scored.iterrows()])
+            wav = Path(args.wav)
+            plot_path = wav.with_name(f"{wav.stem}_pitch.png")
+
+            plot_learner_vs_native(
+                learner_f0,
+                native_f0,
+                table["tone_code"][0],
+                table["pinyin"][0],
+                plot_path,
+                practise=practise,
+            )
+            print(f"\nPicture of your pitch saved to: {plot_path}")

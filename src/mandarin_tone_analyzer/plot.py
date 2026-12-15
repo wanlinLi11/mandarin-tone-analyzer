@@ -181,7 +181,7 @@ def plot_learner_vs_native(
         native_mean + native_sd,
         color="tab:grey",
         alpha=0.25,
-        label="usual range of the model voice)",
+        label="usual range of the model voice",
     )
     ax.plot(x, native_mean, color="tab:grey", marker="o", label="model voice")
     ax.plot(x, learner, color="tab:orange", marker="o", linewidth=2.5, label="your voice")
@@ -193,7 +193,7 @@ def plot_learner_vs_native(
     ax.set_ylabel("lower ← voice pitch → higher")
     ax.set_yticks([])
 
-    ax.set_title(f"{word} : how your voice moves, compared with the model voice")
+    ax.set_title(f"{word}: how your voice moves, compared with the model voice")
     handles, labels = ax.get_legend_handles_labels()
     unique = dict(zip(labels, handles))
     ax.legend(unique.values(), unique.keys(), loc="upper left", fontsize=9)
