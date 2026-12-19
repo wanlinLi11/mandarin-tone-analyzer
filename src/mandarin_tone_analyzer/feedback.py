@@ -53,9 +53,12 @@ TIMING_TEXT = {
     },
 }
 
+
+MILD_LEAD = "Almost there!"
+CLEAR_LEAD = "Let's practise this one:"
 LEVEL_LABEL = {
-    "mild": "Almost there! ",
-    "clear": "Let's practise this one: ",
+    "mild": MILD_LEAD + " ",
+    "clear": CLEAR_LEAD + " ",
 }
 
 
@@ -102,7 +105,7 @@ def shape_sentence(z, tone):
     (only too-far counts)."""
     if z is None or pd.isna(z) or z <= MILD:
         return None
-    lead = "Almost there!" if z <= CLEAR else "Let's practise this one:"
+    lead = MILD_LEAD if z <= CLEAR else CLEAR_LEAD
     return f"{lead} The pitch movement isn't quite right yet. {SHAPE_TIP.get(tone, '')}".strip()
 
 
@@ -167,7 +170,7 @@ def t1_sentence(row):
         problem = T1_PROBLEM["fall"]
     else:
         return None
-    return f"Almost there! {problem} {SHAPE_TIP['T1']}"
+    return f"{MILD_LEAD} {problem} {SHAPE_TIP['T1']}"
 
 
 T2_DIP_PROBLEM = (
@@ -195,9 +198,9 @@ def t2_dip_sentence(row):
         return None
     low, turn, low_line, turn_line, high_line, early_line = values
     if low < low_line and turn > turn_line:
-        return f"Almost there! {T2_DIP_PROBLEM} {T2_DIP_TIP}"
+        return f"{MILD_LEAD} {T2_DIP_PROBLEM} {T2_DIP_TIP}"
     if low > high_line and turn < early_line:
-        return f"Almost there! {T2_FLAT_PROBLEM} {T2_FLAT_TIP}"
+        return f"{MILD_LEAD} {T2_FLAT_PROBLEM} {T2_FLAT_TIP}"
     return None
 
 
@@ -251,9 +254,9 @@ def movement_sentence(row):
     if pd.isna(size) or pd.isna(native):
         return fallback(row, tone)
     if size < 1:
-        lead = "Let's practise this one:"
+        lead = CLEAR_LEAD
     elif size < native / 2:
-        lead = "Almost there!"
+        lead = MILD_LEAD
     elif tone == "T2":
         return t2_dip_sentence(row)
     else:
