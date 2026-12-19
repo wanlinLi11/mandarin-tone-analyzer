@@ -9,11 +9,13 @@ A sound counts as flagged when it gets a tone tip (movement_sentence is not None
 import argparse
 
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 
 from mandarin_tone_analyzer.alignment import run_alignment
 from mandarin_tone_analyzer.analyze import score_table
-from mandarin_tone_analyzer.feedback import movement_sentence
+from mandarin_tone_analyzer.feedback import movement_sentence, tips_score
 from mandarin_tone_analyzer.pitch import run_pitch
+from mandarin_tone_analyzer.score import curve_distance, shape_points, word_score
 from mandarin_tone_analyzer.scoring import add_t2_low, add_zscore
 
 
@@ -50,6 +52,36 @@ def show_t2_valleys(df, native_f0, native_align):
     print()
 
 
+def evaluate_score(df, native_f0):
+    """
+    Word score on the errors set: do wrong words get lower scores?
+    """
+    words = []
+    for word_id, word in df.groupby("word_id"):
+        word = word.sort_values("position")
+        tone_code = word["tone_code"].iloc[0]
+        if len(word) != tone_code.count("+") + 1:
+            continue  # a syllable was unusable, so there is no full curve
+        rows = [row for _, row in word.iterrows()]
+        tips = tips_score(rows)
+        shape = shape_points(curve_distance(word, native_f0, tone_code))
+        words.append(
+            {
+                "wrong": word["is_error"].any(),
+                "tips": tips,
+                "shape": shape,
+                "score": word_score(tips, shape),
+            }
+        )
+    words = pd.DataFrame(words).dropna(subset=["score"])
+    print(f"\nWords scored: {len(words)}({words['wrong'].sum()}wrong)")
+    print(words.groupby("wrong")[["score", "tips", "shape"]].mean().round(1))
+    for col in ["score", "tips", "shape"]:
+        ok = words[col].notna()
+        auc = roc_auc_score(words.loc[ok, "wrong"], -words.loc[ok, col].astype(float))
+        print(f"{col} AUC (wrong words score lower): {auc:.2f} (n={ok.sum()})")
+
+
 def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
     stimuli = pd.read_csv(stimuli_csv)
     f0 = run_pitch(textgrid, wav)
@@ -74,6 +106,7 @@ def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
 
     df["is_error"] = df["said"] != df["tone"]
     df["flagged"] = df.apply(movement_sentence, axis=1).notna()
+    evaluate_score(df, native_f0)
     print(df[df["is_error"]].groupby(["tone", "said"])["flagged"].agg(["sum", "count"]))
 
     table = df.groupby(["tone", "is_error"])["flagged"].agg(["sum", "count"])

@@ -144,15 +144,18 @@ def centred_curves(learner_f0, native_f0, tone_code, prefix="st_"):
     Own choice: each curve is centred on its own mean, so a higher or lower voices
     does not count; only shape and size of movement do. Used by the picture and by the
     shape part of the score, so the two always agree.
+
+    If no usable native syllable exists for a position, that part is NaN.
     """
     cols = [c for c in native_f0.columns if c.startswith(prefix)]
     you = learner_f0[learner_f0["tone_code"] == tone_code]
     native = native_f0[(native_f0["tone_code"] == tone_code) & native_f0["usable"]]
     by_position = native.groupby("position")[cols]
+    positions = sorted(you["position"])
 
     learner = word_curve(you, cols)
-    native_mean = by_position.mean().to_numpy().ravel()
-    native_sd = by_position.std().to_numpy().ravel()
+    native_mean = by_position.mean().reindex(positions).to_numpy().ravel()
+    native_sd = by_position.std().reindex(positions).to_numpy().ravel()
     learner = learner - np.nanmean(learner)
     native_mean = native_mean - np.nanmean(native_mean)
     return learner, native_mean, native_sd

@@ -22,8 +22,13 @@ def curve_distance(learner_f0, native_f0, tone_code):
     """
     Typical gap (RMSE, semitones) between the centred learner
     and native curves.
+
+    NaN if a whole native syllable is missing: the curves cannot
+    be compared fairly.
     """
     learner, native_mean, _ = centred_curves(learner_f0, native_f0, tone_code)
+    if np.isnan(native_mean).any():
+        return float("nan")
     return float(np.sqrt(np.nanmean((learner - native_mean) ** 2)))
 
 

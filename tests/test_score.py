@@ -44,3 +44,12 @@ def test_word_score_combines_parts():
     assert word_score(None, 50) == 50
     assert word_score(80, None) == 80
     assert word_score(None, None) is None
+
+
+def test_missing_native_syllable_gives_no_distance():
+    learner = pd.concat([make_word(SHAPE), make_word(SHAPE)])
+    learner["tone_code"] = "T1+T3"
+    learner["position"] = [1, 2]
+    native = learner.copy()
+    native["usable"] = [True, False]
+    assert np.isnan(curve_distance(learner, native, "T1+T3"))
