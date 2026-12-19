@@ -320,3 +320,31 @@ def practise_positions(rows):
     return tuple(
         row["position"] for row in rows if feedback_for_sound(row, n_syllables=n).startswith("🎯")
     )
+
+
+TIP_POINTS = {"none": 100, "mild": 60, "clear": 20}  # Own choice, see README
+
+
+def sound_points(line):
+    """
+    Points for one feedback line: no tip 100, mild tip 60, clear tip 20.
+
+    A sound we couldn't hear gets None: it is left out of the score, because a bad
+    recording is not a pronunciation error.
+    """
+    if line.startswith("✅"):
+        return TIP_POINTS["none"]
+    if line.startswith("🎯"):
+        return TIP_POINTS["mild"] if MILD_LEAD in line else TIP_POINTS["clear"]
+    return None
+
+
+def tips_score(rows):
+    """
+    Average points over the sounds of one word (0-100), or None if none was
+    heard.
+    """
+    n = len(rows)
+    points = [sound_points(feedback_for_sound(row, n_syllables=n)) for row in rows]
+    points = [p for p in points if p is not None]
+    return sum(points) / len(points) if points else None
