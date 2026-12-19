@@ -10,8 +10,9 @@ from pathlib import Path
 import pandas as pd
 
 from mandarin_tone_analyzer.analyze import analyze_wav, build_report, measure_wav, score_table
-from mandarin_tone_analyzer.feedback import practise_positions
+from mandarin_tone_analyzer.feedback import practise_positions, tips_score
 from mandarin_tone_analyzer.plot import plot_learner_vs_native
+from mandarin_tone_analyzer.score import curve_distance, shape_points, word_score
 from mandarin_tone_analyzer.word import word_to_stimuli
 
 NATIVE_F0 = Path("data/processed/f0_EMMA_native_nonlex.csv")
@@ -52,16 +53,24 @@ def main():
             print(build_report(learner_f0, native_f0, learner_align, native_align, table))
 
             scored = score_table(learner_f0, native_f0, learner_align, native_align, table, None)
-            practise = practise_positions([row for _, row in scored.iterrows()])
+            rows = [row for _, row in scored.iterrows()]
+            tone_code = table["tone_code"][0]
+
+            score = word_score(
+                tips_score(rows),
+                shape_points(curve_distance(learner_f0, native_f0, tone_code)),
+            )
+            if score is not None:
+                print(f"\nYour score for this word: {score} / 100")
+
             wav = Path(args.wav)
             plot_path = wav.with_name(f"{wav.stem}_pitch.png")
-
             plot_learner_vs_native(
                 learner_f0,
                 native_f0,
-                table["tone_code"][0],
+                tone_code,
                 table["pinyin"][0],
                 plot_path,
-                practise=practise,
+                practise=practise_positions(rows),
             )
             print(f"\nPicture of your pitch saved to: {plot_path}")
