@@ -137,6 +137,27 @@ def word_curve(rows, cols):
     return rows.sort_values("position")[cols].to_numpy().ravel()
 
 
+def centred_curves(learner_f0, native_f0, tone_code, prefix="st_"):
+    """
+    Learner curve, native mean and native SD for one word, each centred.
+
+    Own choice: each curve is centred on its own mean, so a higher or lower voices
+    does not count; only shape and size of movement do. Used by the picture and by the
+    shape part of the score, so the two always agree.
+    """
+    cols = [c for c in native_f0.columns if c.startswith(prefix)]
+    you = learner_f0[learner_f0["tone_code"] == tone_code]
+    native = native_f0[(native_f0["tone_code"] == tone_code) & native_f0["usable"]]
+    by_position = native.groupby("position")[cols]
+
+    learner = word_curve(you, cols)
+    native_mean = by_position.mean().to_numpy().ravel()
+    native_sd = by_position.std().to_numpy().ravel()
+    learner = learner - np.nanmean(learner)
+    native_mean = native_mean - np.nanmean(native_mean)
+    return learner, native_mean, native_sd
+
+
 def plot_learner_vs_native(
     learner_f0, native_f0, tone_code, word, out_path, practise=(), prefix="st_"
 ):
@@ -148,17 +169,7 @@ def plot_learner_vs_native(
     """
     cols = [c for c in native_f0.columns if c.startswith(prefix)]
     you = learner_f0[learner_f0["tone_code"] == tone_code].sort_values("position")
-    native = native_f0[(native_f0["tone_code"] == tone_code) & native_f0["usable"]]
-    by_position = native.groupby("position")[cols]
-
-    learner = word_curve(you, cols)
-    native_mean = by_position.mean().to_numpy().ravel()
-    native_sd = by_position.std().to_numpy().ravel()
-
-    # Own choice: centre each curve on its own mean, so a higher or lower
-    # voice does not shift the curve; only shape and size of movement count.
-    learner = learner - np.nanmean(learner)
-    native_mean = native_mean - np.nanmean(native_mean)
+    learner, native_mean, native_sd = centred_curves(learner_f0, native_f0, tone_code, prefix)
 
     n_points = len(cols)
     syllables = you["syllable"].tolist()
