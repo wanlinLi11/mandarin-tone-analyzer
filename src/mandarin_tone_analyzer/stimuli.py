@@ -3,9 +3,9 @@ import pandas as pd
 
 def load_stimuli(path):
     df = pd.read_csv(path)
-    df["pinyin"] = df["pinyin"].str.strip()
 
-    tones = df["tone_code"].str.split("+", expand=True)
+    # reindex makes sure column 1 exists even if every word has one syllable.
+    tones = df["tone_code"].str.split("+", expand=True).reindex(columns=[0, 1])
     df["tone1"] = tones[0]
     df["tone2"] = tones[1]
     df["n_syllables"] = df["tone2"].notna().map({True: 2, False: 1})

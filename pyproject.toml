@@ -1,6 +1,6 @@
 [project]
 name = "mandarin-tone-analyzer"
-version = "1.0.0"
+version = "1.0.1"
 description = "Python + Praat pipeline for measuring Mandarin tone contours and creak"
 readme = "README.md"
 authors = [
