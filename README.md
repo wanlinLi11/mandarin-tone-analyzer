@@ -12,6 +12,33 @@ It is a single-speaker case study (the author, a native speaker) using nonsense 
 The pipeline is speaker-independent, so other voices, learners or TTS output can be added without code changes. 
 It also scores learner-style productions against the native reference and compares explainable F0 features with a self-supervised speech model (Chinese HuBERT).
 On top of the measurements, a rule-based judge gives teacher-style feedback per syllable: a tip only when a tone is at risk of being heard as another tone (see "How the feedback judges each tone"). 
+A one-command learner check (`tone-analyzer check`) prints the tips, a 0-100 score and saves a picture of the learner's pitch over the model voice (see "Try it" below). 
+
+
+## Try it: check one recording 
+A learner records one word (here *lámà*, rising then falling) and runs: 
+
+```bash
+uv run tone-analyzer check my_recording.wav -- word la2ma4
+```
+
+The word is typed in pinyin with tone numbers (1-4, 5 = neutral tone), one or two syllables. The command prints teacher-style tips, a score, and saves a picture next to the recording. Example for a word said too flat: 
+
+```text
+💪 lámà: Good effort! Let's polish this word together. 
+🎯 First sound: Let's practise this one: Your voice doesn't go up enough yet, so it sounds too flat and may be heard as a different word. Let your voice rise clearly, like asking 'what?'.
+🎯 Second sound: Let's practise this one: ...
+
+Your score for this word: 23 / 100 
+
+Picture of your pitch saved to: my_recording_pitch.png
+```
+
+![Learner pitch curve over the model voice, both syllables shaded as practise this sound](docs/figures/check_example_flat_la2ma4.png)
+
+The orange line is the learner, the grey line and band are the model voice (average and usual range of the native recordings). 
+Each curve is centred on its own mean, so a higher or lower voice does not count, only the shape.
+Red shading marks the sounds that got a tip. 
 
 
 ## Data
@@ -94,10 +121,33 @@ Tips are written like a teacher would say them, with no tone numbers (for exampl
 | T5 | no errors | 0 / 11 |
 
 **Read with care:**
-- The rules and their cut-offs were designed while looking at this same errors set, so these numbers are optimisitic. A fresh recording set is needed for a fair test. 
+- The rules and their cut-offs were designed while looking at this same errors set, so these numbers are optimistic. A fresh recording set is needed for a fair test. 
 - Only one speaker (native reference and deliberate errors by the same person).
 - A first T3 in T3+T3 said without sandhi is counted as an error category of its own: it sounds non-standard, but is usually still understood. 
 - Known gaps: single-syllable T2 has no valley measure yet; T1 said as a rise is not checked; T4 said as neutral tone is caught 3 / 8; one T2 token is likely a pitch-tracking error. 
+
+### Word score
+Each word gets a score from 0 to 100, shown under the tips: 
+
+```text
+score = 0.8 x tips part + 0.2 x shape part
+```
+
+- **Tips part:** each sound gets 100 (no tip), 60 (mild tip, "Almost there!") or 20 (clear tip, "Let's practise this one"); the word gets the average. A sound that could not be measured (🎧) is left out.
+- **Shape part:** the typical distance (RMSE, semitones) between the learner curve and the model voice, both centred as in the picture. 100 points up to 1.4 st, 0 points from 4.4 st, a straight line in between. 1.4 st is the distance that 90% of native words stay within when each is compared with the average of the other native repetitions (`scripts/check_native_shape.py`); 4.4 st adds the 3 st step from 't Hart (1981), also used in the T1 rule. 
+- If one part is missing (no usable native curve for that word, or no sound measured), the score uses the other part alone. 
+
+The weights (0.8 / 0.2) and the points (100 / 60 / 20) are own choices, not taken from the literature. The shape scale comes from native data only and was not tuned on the errors set. 
+
+**Evaluation on the errors set** (words with at least one wrong sound, including missing third-tone sandhi, vs fully correct words; AUC: 0.5 = chance, 1.0 = perfect separation): 
+
+| | correct words | wrong words | AUC | words | 
+| --- | --- | --- | --- | --- |
+| **Word score** | 90.4 | 65.1 | **0.84** | 85 (42 wrong) | 
+| Tips part only | 90.7 | 63.8 | 0.83 | 85 | 
+| Shape part only | 89.5 | 73.5 | 0.75 | 76 | 
+
+Almost all of the separation comes from the tips. The shape part separates words on its own but adds little on top. It mainly makes the score less coarse than three levels. As with the tip evaluation, the tip rules were designed on this same errors set, so these numbers are optimistic. A fresh test set is future work. 
 
 
 ## Results
@@ -167,6 +217,10 @@ Duration and timing z-scores use a pooled within-group standard deviation (own c
 - **No significant tests:** contour, duration and alignment results are descriptive, and AUC differences have no confidence intervals yet. 
 - **Evaluation size:** one speaker and about 150 scored syllables, so differences of a few AUC points are within noise. HuBERT was not fine-tuned. 
 - **Native reference:** includes the native token being scored (leave-one-out is future work), and there is no reference for word-final T3 because of creak. 
+- **Automatic syllable split in the learner command.** `tone-analyzer check` splits the word into syllables automatically (no hand check in Praat), and the split is within 50 ms only about 64% of the time. A wrong split can move pitch from one syllable into the other and give a misleading tip: for the flat test word, the second syllable got a "drops a bit late" tip with the automatic split, but the correct "does not go down enough" tip with the hand-checked TextGrid. A forced aligner (e.g. MFA) is future work.
+- **Pitch-tracking glitches in the picture.** Short jumps can appear where the voice starts or where one syllable joins the next (e.g. *la* to *ma*), and the last points of a word can be flat when the voice becomes creaky and missing points are filled in. The tip rules mostly ignore these, but the picture shows them. 
+- **Model voice = one native speaker** (the author). The score and picture compare learners with this one voice, and the default reference files are read from `data/processed/`, so the command must be run from the project folder. 
+- **Missing native syllables.** For some tone combinations, no native repetition of one syllable was usable (often a creaky final third tone). Then there is no grey line for that syllable, and the score uses the tips part alone. 
 
 
 ## How to run
@@ -213,6 +267,12 @@ uv run python src/mandarin_tone_analyzer/scoring.py \
     --hubert data/processed/hubert3_EMMA_errors_nonlex.csv
 ```
 
+**4. Check one learner recording** (needs the native files from step 1)
+```bash
+# learner command: one recording, one word -> tips, score and picture
+uv run tone-analyzer check data/raw/test_la2ma4_good.wav -- word la2ma4 
+```
+
 Outputs: F0 and alignment tables in `data/processed/`, figures in `figures/` and `docs/figures/`, and AUC results printed to the terminal. 
 
 Raw audio is not included, so to run the pipeline you need your own recording plus a checked TextGrid. 
@@ -225,26 +285,31 @@ mandarin-tone-analyzer/
     config/
         stimuli_nonlex.csv          # stimulus list (trial, tone code, pinyin)
         stimuli_errors.csv          # learner-style set with perceptual labels
+        stimuli_la2ma4.csv          # one-word stimulus list for quick tests
     data/                           # not included (private): audio, TextGrids, F0 tables 
     docs/
         annotation_guidelines.md    # labelling rules and decisions 
         figures/                    # figures shown in this README
     src/mandarin_tone_analyzer/
         __init__.py                 # marks the folder as a Python package
+        cli.py                      # `tone-analyzer check`: the learner command
+        word.py                     # typed word (la2ma4) -> tone code and pinyin
         stimuli.py                  # load stimulus list
         segment.py                  # automatic segmentation
         pitch.py                    # F0 extraction, cleaning, semitones
-        plot.py                     # contour figures
+        plot.py                     # contour figures, learner vs model voice picture 
         creak.py                    # creak proxy
         features.py                 # syllable duration and boundary position
         alignment.py                # F0 turning points and tonal alignment 
         scoring.py                  # z-scores, native reference, features, evaluation
         feedback.py                 # teacher-style tips (tone rules)
+        score.py                    # word score (tips part + shape part)
         analyze.py                  # learner recording -> scored table -> report
         embeddings.py               # Chinese HuBERT embeddings (benchmark)
     tests/                          # pytest unit tests
     scripts/
-        evaluate_feedback.py        # catches and false tips on the errors set 
+        evaluate_feedback.py        # tips and word score on the errors set
+        check_native_shape.py       # native curve spread (sets the shape scale)
     pyproject.toml
     README.md
     LICENSE
