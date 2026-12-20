@@ -16,40 +16,6 @@ from mandarin_tone_analyzer.analyze import score_table
 from mandarin_tone_analyzer.feedback import movement_sentence, tips_score
 from mandarin_tone_analyzer.pitch import run_pitch
 from mandarin_tone_analyzer.score import curve_distance, shape_points, word_score
-from mandarin_tone_analyzer.scoring import add_t2_low, add_zscore
-
-
-def show_t2_valleys(df, native_f0, native_align):
-    """
-    Print T2 valley depth (st re ref_hz) and turning point (0-1) for native
-    T2, learner T2 said correctly, and learner T2 said as another tone. Check
-    for designing the T2-said-as-T3 rule.
-    """
-    native = add_t2_low(add_zscore(native_f0), native_align)
-    native = native[native["tone"] == "T2"].copy()
-    native["group"] = "native"
-    learner = df[df["tone"] == "T2"].copy()
-    learner["group"] = "learner said" + learner["said"]
-    both = pd.concat([native, learner], ignore_index=True)
-
-    cols = ["t2_low_st", "t2_turn"]
-    print(both.groupby(["group", "position"])[cols].agg(["count", "mean", "min", "max"]).round(2))
-    print()
-    print(native.groupby("position")[cols].describe(percentiles=[0.1, 0.25, 0.75, 0.9]).round(2).T)
-    rows = learner.sort_values("t2_low_st")
-    show = [
-        "said",
-        "tone_code",
-        "position",
-        "t2_low_st",
-        "t2_turn",
-        "t2_rise_st",
-        "t2_rise_native",
-        "flagged",
-    ]
-    rows = rows.assign(flagged=rows.apply(movement_sentence, axis=1).notna())
-    print(rows[show].round(2).to_string())
-    print()
 
 
 def evaluate_score(df, native_f0):
@@ -74,7 +40,7 @@ def evaluate_score(df, native_f0):
             }
         )
     words = pd.DataFrame(words).dropna(subset=["score"])
-    print(f"\nWords scored: {len(words)}({words['wrong'].sum()}wrong)")
+    print(f"\nWords scored: {len(words)}({words['wrong'].sum()} wrong)")
     print(words.groupby("wrong")[["score", "tips", "shape"]].mean().round(1))
     for col in ["score", "tips", "shape"]:
         ok = words[col].notna()
@@ -92,8 +58,8 @@ def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
     perceived = stimuli["perceived_tone"].str.strip().to_numpy()[df["word_id"]]
     df["said"] = [p.split("+")[pos - 1] for p, pos in zip(perceived, df["position"])]
 
-    # New: first T3 of T3+T3 said as a full dip = missing sandhi (own labelling rule).
-    # still heard as T3, so it is not in percevied_tone; we take it from produced_error.
+    # First T3 of T3+T3 said as a full dip = missing sandhi (own labelling rule).
+    # Still heard as T3, so it is not in percevied_tone; we take it from produced_error.
     produced = stimuli["produced_error"].fillna("").to_numpy()[df["word_id"]]
     no_sandhi = (
         (df["tone_code"] == "T3+T3")
@@ -101,8 +67,6 @@ def evaluate(wav, textgrid, stimuli_csv, native_f0, native_align):
         & pd.Series(produced, index=df.index).str.contains("dipping", case=False)
     )
     df.loc[no_sandhi, "said"] = "T3 no sandhi"
-
-    show_t2_valleys(df, native_f0, native_align)
 
     df["is_error"] = df["said"] != df["tone"]
     df["flagged"] = df.apply(movement_sentence, axis=1).notna()

@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from mandarin-tone-analyzer!")
+"""
+Mandarin tone analyzer: pitch curves, tone tips and a word score for la/ma practice words.
+"""
